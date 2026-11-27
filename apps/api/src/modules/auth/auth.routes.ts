@@ -26,7 +26,7 @@ authRouter.post("/login", loginRateLimiter, async (request, response) => {
   const user = await findUserByLogin(input.login);
   const passwordMatches = user ? await compare(input.password, user.password_hash) : false;
 
-  if (!user || !passwordMatches) {
+  if (!user || !passwordMatches || user.status !== "ACTIVE") {
     throw new AppError(401, "INVALID_CREDENTIALS", "Неверный логин или пароль");
   }
 
@@ -35,7 +35,15 @@ authRouter.post("/login", loginRateLimiter, async (request, response) => {
   await createSession(user.id, token, new Date(Date.now() + maxAge));
 
   response.cookie(config.SESSION_COOKIE_NAME, token, { ...cookieOptions, maxAge });
-  response.json({ data: { id: user.id, login: user.login } });
+  response.json({
+    data: {
+      id: user.id,
+      login: user.login,
+      fullName: user.full_name,
+      role: user.role,
+      status: user.status,
+    },
+  });
 });
 
 authRouter.post("/logout", async (request, response) => {

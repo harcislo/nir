@@ -14,13 +14,18 @@ const suffix = randomUUID().slice(0, 8);
 const login = `integration-${suffix}`;
 const password = "Integration_password_2026!";
 const sampleNumber = `IT-${suffix}`;
+const permissionsSampleNumber = `PERMISSIONS-${suffix}`;
+const permissionsGroupName = `Permissions ${suffix}`;
 
 databaseDescribe("API with PostgreSQL", () => {
   const agent = request.agent(app);
   let measurementId = "";
+  let groupId = "";
 
   beforeAll(async () => {
     await upsertAdmin(login, await hash(password, 4));
+    const group = await pool.query<{ id: string }>("SELECT id FROM groups WHERE name = 'Общая'");
+    groupId = group.rows[0]!.id;
   });
 
   it("serves liveness, OpenAPI JSON and Swagger UI", async () => {
@@ -58,6 +63,9 @@ databaseDescribe("API with PostgreSQL", () => {
       await deleteObject(file.object_key).catch(() => undefined);
     }
     await pool.query("DELETE FROM measurements WHERE sample_number = $1", [sampleNumber]);
+    await pool.query("DELETE FROM measurements WHERE sample_number = $1", [permissionsSampleNumber]);
+    await pool.query("DELETE FROM users WHERE login LIKE $1", [`permissions-${suffix}-%`]);
+    await pool.query("DELETE FROM groups WHERE name = $1", [permissionsGroupName]);
     await pool.query("DELETE FROM users WHERE login = $1", [login]);
     await pool.end();
   });
@@ -80,6 +88,7 @@ databaseDescribe("API with PostgreSQL", () => {
 
   it("creates a measurement without a file", async () => {
     const response = await agent.post("/api/measurements").send({
+      groupId,
       sampleName: "Интеграционный образец",
       sampleNumber,
       organization: "Тестовая организация",
@@ -121,6 +130,94 @@ databaseDescribe("API with PostgreSQL", () => {
     const response = await agent.get(`/api/measurements/${measurementId}/file`);
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe("FILE_NOT_FOUND");
+  });
+
+  it("enforces group owner, operator and viewer permissions", async () => {
+    const groupResponse = await agent.post("/api/groups").send({
+      name: permissionsGroupName,
+      description: "Temporary permissions test",
+      status: "ACTIVE",
+    });
+    expect(groupResponse.status).toBe(201);
+    const permissionsGroupId = groupResponse.body.data.id as string;
+
+    const createUser = async (
+      kind: "operator" | "viewer" | "owner",
+      role: "OPERATOR" | "USER",
+      isOwner: boolean,
+      status: "ACTIVE" | "BLOCKED" = "ACTIVE",
+    ) => {
+      const userLogin = `permissions-${suffix}-${kind}`;
+      const response = await agent.post("/api/users").send({
+        fullName: userLogin,
+        login: userLogin,
+        password,
+        role,
+        status,
+        memberships: [{ groupId: permissionsGroupId, isOwner }],
+      });
+      expect(response.status).toBe(201);
+      return userLogin;
+    };
+
+    const operatorLogin = await createUser("operator", "OPERATOR", false);
+    const viewerLogin = await createUser("viewer", "USER", false);
+    const ownerLogin = await createUser("owner", "USER", true);
+
+    const operatorAgent = request.agent(app);
+    const viewerAgent = request.agent(app);
+    const ownerAgent = request.agent(app);
+    expect((await operatorAgent.post("/api/auth/login").send({ login: operatorLogin, password })).status).toBe(200);
+    expect((await viewerAgent.post("/api/auth/login").send({ login: viewerLogin, password })).status).toBe(200);
+    expect((await ownerAgent.post("/api/auth/login").send({ login: ownerLogin, password })).status).toBe(200);
+
+    const created = await operatorAgent.post("/api/measurements").send({
+      groupId: permissionsGroupId,
+      sampleName: "Permissions sample",
+      sampleNumber: permissionsSampleNumber,
+      measurementDate: "2026-09-21",
+      isReference: false,
+      isRepair: false,
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.data.permissions).toEqual({
+      canEdit: true,
+      canDelete: false,
+      canManageFile: true,
+    });
+    const permissionsMeasurementId = created.body.data.id as string;
+
+    const visible = await viewerAgent
+      .get("/api/measurements")
+      .query({ sampleNumber: permissionsSampleNumber });
+    expect(visible.status).toBe(200);
+    expect(visible.body.pagination.total).toBe(1);
+    expect(visible.body.data[0].permissions.canEdit).toBe(false);
+    expect(
+      (await viewerAgent.patch(`/api/measurements/${permissionsMeasurementId}`).send({ mode1: "forbidden" })).status,
+    ).toBe(403);
+
+    expect(
+      (await operatorAgent.patch(`/api/measurements/${permissionsMeasurementId}`).send({ mode1: "operator" })).status,
+    ).toBe(200);
+    expect((await operatorAgent.delete(`/api/measurements/${permissionsMeasurementId}`)).status).toBe(403);
+
+    const ownerUpdate = await ownerAgent
+      .patch(`/api/measurements/${permissionsMeasurementId}`)
+      .send({ mode2: "owner" });
+    expect(ownerUpdate.status).toBe(200);
+    expect(ownerUpdate.body.data.permissions.canDelete).toBe(true);
+    expect((await ownerAgent.delete(`/api/measurements/${permissionsMeasurementId}`)).status).toBe(204);
+
+    const secondAdmin = await agent.post("/api/users").send({
+      fullName: "Second admin",
+      login: `permissions-${suffix}-second-admin`,
+      password,
+      role: "ADMIN",
+      status: "ACTIVE",
+      memberships: [],
+    });
+    expect(secondAdmin.status).toBe(400);
   });
 
   storageIt("validates and completes the file lifecycle in Object Storage", async () => {

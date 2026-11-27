@@ -61,9 +61,10 @@ export async function createMeasurement(input: MeasurementInput) {
 }
 
 export async function updateMeasurement(id: string, input: MeasurementInput) {
+  const { operatorId: _operatorId, ...payload } = normalizeMeasurementInput(input);
   return apiFetch<{ data: Measurement }>(`/api/measurements/${id}`, {
     method: "PATCH",
-    body: JSON.stringify(normalizeMeasurementInput(input)),
+    body: JSON.stringify(payload),
   });
 }
 
@@ -106,4 +107,3 @@ export async function downloadMeasurementFile(id: string, fileName: string) {
   anchor.remove();
   URL.revokeObjectURL(url);
 }
-

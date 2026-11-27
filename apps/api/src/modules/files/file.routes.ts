@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { AppError } from "../../errors.js";
+import type { AuthenticatedUser } from "../auth/auth.repository.js";
 import { findMeasurementById } from "../measurements/measurement.repository.js";
 import {
   deleteFileMetadata,
@@ -15,8 +16,10 @@ export const fileRouter = Router({ mergeParams: true });
 
 fileRouter.post("/", uploadFile.single("file"), async (request, response) => {
   const { id } = idParameterSchema.parse(request.params);
-  const measurement = await findMeasurementById(id);
+  const user = response.locals.user as AuthenticatedUser;
+  const measurement = await findMeasurementById(id, user);
   if (!measurement) throw new AppError(404, "MEASUREMENT_NOT_FOUND", "Запись не найдена");
+  if (!measurement.can_edit) throw new AppError(403, "FORBIDDEN", "Файл этой записи нельзя изменить");
   if (!request.file) throw new AppError(400, "FILE_REQUIRED", "Выберите файл");
 
   validateFile(request.file);
@@ -52,6 +55,9 @@ fileRouter.post("/", uploadFile.single("file"), async (request, response) => {
 
 fileRouter.get("/", async (request, response) => {
   const { id } = idParameterSchema.parse(request.params);
+  const user = response.locals.user as AuthenticatedUser;
+  const measurement = await findMeasurementById(id, user);
+  if (!measurement) throw new AppError(404, "MEASUREMENT_NOT_FOUND", "Запись не найдена");
   const file = await findFileByMeasurementId(id);
   if (!file) throw new AppError(404, "FILE_NOT_FOUND", "Файл не найден");
 
@@ -68,6 +74,10 @@ fileRouter.get("/", async (request, response) => {
 
 fileRouter.delete("/", async (request, response) => {
   const { id } = idParameterSchema.parse(request.params);
+  const user = response.locals.user as AuthenticatedUser;
+  const measurement = await findMeasurementById(id, user);
+  if (!measurement) throw new AppError(404, "MEASUREMENT_NOT_FOUND", "Запись не найдена");
+  if (!measurement.can_edit) throw new AppError(403, "FORBIDDEN", "Файл этой записи нельзя удалить");
   const file = await findFileByMeasurementId(id);
   if (!file) throw new AppError(404, "FILE_NOT_FOUND", "Файл не найден");
 

@@ -23,6 +23,9 @@ export function presentMeasurement(row: MeasurementRow) {
     measurementTime: row.measurement_time,
     isReference: row.is_reference,
     isRepair: row.is_repair,
+    group: { id: row.group_id, name: row.group_name },
+    creator: { id: row.created_by, fullName: row.creator_name },
+    operator: row.operator_id ? { id: row.operator_id, fullName: row.operator_name } : null,
     file: row.file_id
       ? {
           id: row.file_id,
@@ -32,5 +35,10 @@ export function presentMeasurement(row: MeasurementRow) {
       : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    permissions: {
+      canEdit: row.can_edit,
+      canDelete: row.can_delete,
+      canManageFile: row.can_edit,
+    },
   };
 }

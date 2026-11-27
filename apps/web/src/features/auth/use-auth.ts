@@ -26,7 +26,8 @@ export function useLogout() {
     onSettled: () => {
       queryClient.setQueryData(authQueryKey, null);
       queryClient.removeQueries({ queryKey: ["measurements"] });
+      queryClient.removeQueries({ queryKey: ["users"] });
+      queryClient.removeQueries({ queryKey: ["groups"] });
     },
   });
 }
-

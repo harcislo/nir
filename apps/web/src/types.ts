@@ -1,6 +1,50 @@
 export interface User {
   id: string;
   login: string;
+  fullName: string;
+  role: "ADMIN" | "OPERATOR" | "USER";
+  status: "ACTIVE" | "BLOCKED";
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  description: string | null;
+  status: "ACTIVE" | "ARCHIVED";
+  memberCount: number;
+  isOwner: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GroupMember {
+  id: string;
+  fullName: string;
+  login: string;
+  role: User["role"];
+  status: User["status"];
+  isOwner: boolean;
+}
+
+export interface GroupDetail extends Group {
+  members: GroupMember[];
+}
+
+export interface UserMembership {
+  groupId: string;
+  groupName: string;
+  groupStatus: Group["status"];
+  isOwner: boolean;
+}
+
+export interface ManagedUser extends User {
+  organization: string | null;
+  position: string | null;
+  phone: string | null;
+  email: string | null;
+  memberships: UserMembership[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface MeasurementFile {
@@ -23,12 +67,18 @@ export interface Measurement {
   measurementTime: string | null;
   isReference: boolean;
   isRepair: boolean;
+  group: { id: string; name: string };
+  creator: { id: string; fullName: string };
+  operator: { id: string; fullName: string | null } | null;
+  permissions: { canEdit: boolean; canDelete: boolean; canManageFile: boolean };
   file: MeasurementFile | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface MeasurementInput {
+  groupId: string;
+  operatorId: string | null;
   sampleName: string;
   sampleNumber: string;
   organization: string | null;
@@ -43,6 +93,7 @@ export interface MeasurementInput {
 }
 
 export interface MeasurementFilters {
+  groupId: string;
   dateFrom: string;
   dateTo: string;
   sampleName: string;
@@ -71,4 +122,3 @@ export type PanelState =
   | { mode: "create" }
   | { mode: "view" | "edit"; measurementId: string }
   | null;
-

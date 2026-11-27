@@ -17,6 +17,8 @@ const time = z
   .transform((value) => (value === "" ? null : value));
 
 const measurementFields = {
+  groupId: z.uuid(),
+  operatorId: z.uuid().nullable().optional(),
   sampleName: z.string().trim().min(1).max(255),
   sampleNumber: z.string().trim().min(1).max(100),
   organization: optionalText,
@@ -59,6 +61,9 @@ export const measurementListQuerySchema = z
     isReference: queryBoolean.optional(),
     isRepair: queryBoolean.optional(),
     hasFile: queryBoolean.optional(),
+    groupId: z.uuid().optional(),
+    creatorId: z.uuid().optional(),
+    operatorId: z.uuid().optional(),
   })
   .refine((value) => !value.dateFrom || !value.dateTo || value.dateFrom <= value.dateTo, {
     message: "Дата начала не может быть позже даты окончания",

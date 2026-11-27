@@ -3,10 +3,11 @@ import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import { Button, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
-import type { MeasurementFilters } from "../../types";
+import type { Group, MeasurementFilters } from "../../types";
 import styles from "./MeasurementFilters.module.css";
 
 export const emptyFilters: MeasurementFilters = {
+  groupId: "",
   dateFrom: "",
   dateTo: "",
   sampleName: "",
@@ -27,6 +28,7 @@ interface MeasurementFiltersProps {
   onApply: () => void;
   onReset: () => void;
   disabled?: boolean;
+  groups?: Group[];
 }
 
 const booleanOptions = [
@@ -41,6 +43,7 @@ export function MeasurementFiltersPanel({
   onApply,
   onReset,
   disabled,
+  groups = [],
 }: MeasurementFiltersProps) {
   const setField = <K extends keyof MeasurementFilters>(field: K, fieldValue: MeasurementFilters[K]) => {
     onChange({ ...value, [field]: fieldValue });
@@ -66,6 +69,10 @@ export function MeasurementFiltersPanel({
       </div>
 
       <div className={styles.grid}>
+        <TextField select label="Группа" value={value.groupId} onChange={(event) => setField("groupId", event.target.value)}>
+          <MenuItem value="">Все группы</MenuItem>
+          {groups.map((group) => <MenuItem key={group.id} value={group.id}>{group.name}</MenuItem>)}
+        </TextField>
         <DatePicker
           label="Дата от"
           value={value.dateFrom ? dayjs(value.dateFrom) : null}

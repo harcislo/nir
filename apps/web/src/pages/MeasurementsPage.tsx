@@ -2,14 +2,10 @@ import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import LogoutIcon from "@mui/icons-material/Logout";
-import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
-  AppBar,
-  Avatar,
   Box,
   Button,
   Chip,
@@ -23,29 +19,27 @@ import {
   Paper,
   Snackbar,
   Stack,
-  Toolbar,
   Tooltip,
   Typography,
 } from "@mui/material";
 import { DataGrid, type GridColDef, type GridPaginationModel } from "@mui/x-data-grid";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
-import { useCurrentUser, useLogout, authQueryKey } from "../features/auth/use-auth";
+import { useCurrentUser, authQueryKey } from "../features/auth/use-auth";
 import { emptyFilters, MeasurementFiltersPanel } from "../features/measurements/MeasurementFilters";
 import { MeasurementDrawer } from "../features/measurements/MeasurementDrawer";
 import { ApiError } from "../shared/api/client";
+import { listGroups } from "../shared/api/groups";
 import { deleteMeasurement, downloadMeasurementFile, listMeasurements } from "../shared/api/measurements";
 import type { Measurement, MeasurementFilters, PanelState } from "../types";
+import { PortalHeader } from "../shared/ui/PortalHeader";
 import styles from "./MeasurementsPage.module.css";
 
 type Notice = { message: string; severity: "success" | "warning" | "error" } | null;
 
 export function MeasurementsPage() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const currentUser = useCurrentUser();
-  const logoutMutation = useLogout();
   const [draftFilters, setDraftFilters] = useState<MeasurementFilters>(emptyFilters);
   const [filters, setFilters] = useState<MeasurementFilters>(emptyFilters);
   const [pagination, setPagination] = useState<GridPaginationModel>({ page: 0, pageSize: 20 });
@@ -58,6 +52,13 @@ export function MeasurementsPage() {
     queryFn: () => listMeasurements({ page: pagination.page + 1, pageSize: pagination.pageSize as 20 | 50 | 100, filters }),
     placeholderData: keepPreviousData,
   });
+  const groupsQuery = useQuery({ queryKey: ["groups", "available"], queryFn: () => listGroups() });
+  const groups = groupsQuery.data?.data ?? [];
+  const canCreate = groups.some((group) => group.status === "ACTIVE" && (
+    currentUser.data?.data.role === "ADMIN"
+    || currentUser.data?.data.role === "OPERATOR"
+    || group.isOwner
+  ));
 
   useEffect(() => {
     if (measurementsQuery.error instanceof ApiError && measurementsQuery.error.status === 401) {
@@ -89,6 +90,8 @@ export function MeasurementsPage() {
     { field: "measurementTime", headerName: "Время", width: 85, renderCell: ({ value }) => value ? String(value).slice(0, 5) : "—" },
     { field: "sampleName", headerName: "Образец", minWidth: 180, flex: 1 },
     { field: "sampleNumber", headerName: "№", width: 120 },
+    { field: "group", headerName: "Группа", minWidth: 150, flex: 1, valueGetter: (_value, row) => row.group.name },
+    { field: "creator", headerName: "Автор", minWidth: 170, flex: 1, valueGetter: (_value, row) => row.creator.fullName },
     { field: "organization", headerName: "Организация", minWidth: 170, flex: 1 },
     { field: "customer", headerName: "Заказчик", minWidth: 150, flex: 1 },
     { field: "mode1", headerName: "Режим 1", width: 120 },
@@ -102,34 +105,22 @@ export function MeasurementsPage() {
       renderCell: ({ row }) => (
         <div className={styles.rowActions} onClick={(event) => event.stopPropagation()}>
           <Tooltip title="Просмотр"><IconButton className={styles.actionButton} size="small" onClick={() => setPanel({ mode: "view", measurementId: row.id })}><VisibilityOutlinedIcon fontSize="small" /></IconButton></Tooltip>
-          <Tooltip title="Изменить"><IconButton className={styles.actionButton} size="small" onClick={() => setPanel({ mode: "edit", measurementId: row.id })}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+          {row.permissions.canEdit && <Tooltip title="Изменить"><IconButton className={styles.actionButton} size="small" onClick={() => setPanel({ mode: "edit", measurementId: row.id })}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>}
           <Tooltip title={row.file ? "Скачать файл" : "Файл не прикреплён"}><span className={styles.actionButtonWrapper}><IconButton className={styles.actionButton} size="small" disabled={!row.file} onClick={() => void download(row)}><DownloadOutlinedIcon fontSize="small" /></IconButton></span></Tooltip>
-          <Tooltip title="Удалить"><IconButton className={styles.actionButton} size="small" color="error" onClick={() => setDeleteTarget(row)}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
+          {row.permissions.canDelete && <Tooltip title="Удалить"><IconButton className={styles.actionButton} size="small" color="error" onClick={() => setDeleteTarget(row)}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>}
         </div>
       ),
     },
   ], []);
 
-  const handleLogout = () => logoutMutation.mutate(undefined, { onSettled: () => navigate("/login", { replace: true }) });
-
   return (
     <Box sx={{ minHeight: "100vh" }}>
-      <AppBar position="sticky" elevation={0} color="inherit" sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
-        <Toolbar sx={{ gap: 2 }}>
-          <Avatar sx={{ width: 38, height: 38, bgcolor: "primary.main" }}><ScienceOutlinedIcon fontSize="small" /></Avatar>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="h6" sx={{ lineHeight: 1.15 }}>Результаты измерений</Typography>
-            <Typography variant="caption" color="text.secondary">Административный портал</Typography>
-          </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>{currentUser.data?.data.login}</Typography>
-          <Tooltip title="Выйти"><IconButton onClick={handleLogout} disabled={logoutMutation.isPending}><LogoutIcon /></IconButton></Tooltip>
-        </Toolbar>
-      </AppBar>
+      <PortalHeader />
 
       <Container maxWidth={false} sx={{ py: 3, px: { xs: 2, md: 3 } }}>
         <Stack direction={{ xs: "column", sm: "row" }} sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, gap: 2, mb: 3 }}>
           <Typography variant="h4">Измерения</Typography>
-          <Button variant="contained" size="large" startIcon={<AddIcon />} onClick={() => setPanel({ mode: "create" })}>Добавить запись</Button>
+          {canCreate && <Button variant="contained" size="large" startIcon={<AddIcon />} onClick={() => setPanel({ mode: "create" })}>Добавить запись</Button>}
         </Stack>
 
         <MeasurementFiltersPanel
@@ -138,6 +129,7 @@ export function MeasurementsPage() {
           onApply={() => { setFilters(draftFilters); setPagination((current) => ({ ...current, page: 0 })); }}
           onReset={() => { setDraftFilters(emptyFilters); setFilters(emptyFilters); setPagination({ page: 0, pageSize: 20 }); }}
           disabled={measurementsQuery.isFetching}
+          groups={groups}
         />
 
         <Paper variant="outlined" sx={{ mt: 2.5, height: 570, overflow: "hidden" }}>

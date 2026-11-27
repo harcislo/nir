@@ -8,6 +8,7 @@ import {
 describe("measurement schemas", () => {
   it("normalizes optional empty text", () => {
     const result = measurementCreateSchema.parse({
+      groupId: "11111111-1111-4111-8111-111111111111",
       sampleName: " Образец А ",
       sampleNumber: "00125",
       organization: "",

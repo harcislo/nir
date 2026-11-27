@@ -1,0 +1,57 @@
+// Логическая ER-схема базы данных «ЛабЛог».
+// Файл можно импортировать в https://dbdiagram.io
+
+Table users {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  login varchar(100) [not null, unique]
+  password_hash text [not null]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table sessions {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  token_hash char(64) [not null, unique]
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    expires_at [name: "sessions_expires_at_idx"]
+  }
+}
+
+Table measurements {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  sample_name varchar(255) [not null]
+  sample_number varchar(100) [not null]
+  organization varchar(255)
+  customer varchar(255)
+  mode1 varchar(255)
+  mode2 varchar(255)
+  mode3 varchar(255)
+  measurement_date date [not null]
+  measurement_time time
+  is_reference boolean [not null, default: false]
+  is_repair boolean [not null, default: false]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (measurement_date) [name: "measurements_date_idx"]
+    (is_reference) [name: "measurements_reference_idx"]
+    (is_repair) [name: "measurements_repair_idx"]
+  }
+}
+
+Table files {
+  id uuid [pk, not null, default: `gen_random_uuid()`]
+  measurement_id uuid [not null, unique]
+  original_name varchar(255) [not null]
+  object_key text [not null, unique]
+  size integer [not null, note: "0..10485760 bytes"]
+  mime_type varchar(100) [not null]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Ref: sessions.user_id > users.id [delete: cascade]
+Ref: files.measurement_id - measurements.id [delete: cascade]

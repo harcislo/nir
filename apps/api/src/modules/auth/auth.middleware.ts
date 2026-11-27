@@ -37,3 +37,10 @@ export const requireAuth: RequestHandler = async (request, response, next) => {
   next();
 };
 
+export const requireAdmin: RequestHandler = (_request, response, next) => {
+  if (response.locals.user?.role !== "ADMIN") {
+    next(new AppError(403, "FORBIDDEN", "Недостаточно прав"));
+    return;
+  }
+  next();
+};

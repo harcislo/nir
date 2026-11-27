@@ -10,9 +10,11 @@ export const openApiDocument = {
   servers: [{ url: "/", description: "Current server" }],
   tags: [
     { name: "Health", description: "Состояние сервиса" },
-    { name: "Auth", description: "Сессия администратора" },
+    { name: "Auth", description: "Пользовательская сессия" },
     { name: "Measurements", description: "Результаты измерений" },
     { name: "Files", description: "Файлы измерений" },
+    { name: "Users", description: "Пользователи (только администратор)" },
+    { name: "Groups", description: "Группы и членство" },
   ],
   components: {
     securitySchemes: {
@@ -40,10 +42,46 @@ export const openApiDocument = {
       },
       User: {
         type: "object",
-        required: ["id", "login"],
+        required: ["id", "login", "fullName", "role", "status"],
         properties: {
           id: { type: "string", format: "uuid" },
           login: { type: "string", example: "admin" },
+          fullName: { type: "string", example: "Администратор" },
+          role: { type: "string", enum: ["ADMIN", "OPERATOR", "USER"] },
+          status: { type: "string", enum: ["ACTIVE", "BLOCKED"] },
+        },
+      },
+      MembershipInput: {
+        type: "object",
+        required: ["groupId", "isOwner"],
+        properties: {
+          groupId: { type: "string", format: "uuid" },
+          isOwner: { type: "boolean" },
+        },
+      },
+      ManagedUserInput: {
+        type: "object",
+        required: ["fullName", "login", "role", "status", "memberships"],
+        properties: {
+          fullName: { type: "string", maxLength: 255 },
+          organization: { type: ["string", "null"] },
+          position: { type: ["string", "null"] },
+          phone: { type: ["string", "null"] },
+          email: { type: ["string", "null"], format: "email" },
+          login: { type: "string" },
+          password: { type: "string", minLength: 8, format: "password" },
+          role: { type: "string", enum: ["OPERATOR", "USER"] },
+          status: { type: "string", enum: ["ACTIVE", "BLOCKED"] },
+          memberships: { type: "array", items: { $ref: "#/components/schemas/MembershipInput" } },
+        },
+      },
+      GroupInput: {
+        type: "object",
+        required: ["name"],
+        properties: {
+          name: { type: "string", maxLength: 255 },
+          description: { type: ["string", "null"] },
+          status: { type: "string", enum: ["ACTIVE", "ARCHIVED"] },
         },
       },
       FileMetadata: {
@@ -58,8 +96,10 @@ export const openApiDocument = {
       },
       MeasurementInput: {
         type: "object",
-        required: ["sampleName", "sampleNumber", "measurementDate"],
+        required: ["groupId", "sampleName", "sampleNumber", "measurementDate"],
         properties: {
+          groupId: { type: "string", format: "uuid" },
+          operatorId: { type: ["string", "null"], format: "uuid" },
           sampleName: { type: "string", maxLength: 255, example: "Образец А" },
           sampleNumber: { type: "string", maxLength: 100, example: "A-125" },
           organization: { type: ["string", "null"], maxLength: 255, example: "ООО Тест" },
@@ -78,6 +118,8 @@ export const openApiDocument = {
         minProperties: 1,
         properties: {
           sampleName: { $ref: "#/components/schemas/MeasurementInput/properties/sampleName" },
+          groupId: { $ref: "#/components/schemas/MeasurementInput/properties/groupId" },
+          operatorId: { $ref: "#/components/schemas/MeasurementInput/properties/operatorId" },
           sampleNumber: { $ref: "#/components/schemas/MeasurementInput/properties/sampleNumber" },
           organization: { $ref: "#/components/schemas/MeasurementInput/properties/organization" },
           customer: { $ref: "#/components/schemas/MeasurementInput/properties/customer" },
@@ -180,11 +222,11 @@ export const openApiDocument = {
     "/api/auth/me": {
       get: {
         tags: ["Auth"],
-        summary: "Получить текущего администратора",
+        summary: "Получить текущего пользователя",
         security: [{ sessionCookie: [] }],
         responses: {
           "200": {
-            description: "Текущий администратор",
+            description: "Текущий пользователь",
             content: { "application/json": { schema: { $ref: "#/components/schemas/User" } } },
           },
           "401": { $ref: "#/components/responses/Unauthorized" },
@@ -211,6 +253,9 @@ export const openApiDocument = {
           { name: "isReference", in: "query", schema: { type: "boolean" } },
           { name: "isRepair", in: "query", schema: { type: "boolean" } },
           { name: "hasFile", in: "query", schema: { type: "boolean" } },
+          { name: "groupId", in: "query", schema: { type: "string", format: "uuid" } },
+          { name: "creatorId", in: "query", schema: { type: "string", format: "uuid" } },
+          { name: "operatorId", in: "query", schema: { type: "string", format: "uuid" } },
         ],
         responses: {
           "200": { description: "Страница измерений" },
@@ -313,6 +358,50 @@ export const openApiDocument = {
           "404": { $ref: "#/components/responses/NotFound" },
         },
       },
+    },
+    "/api/users": {
+      get: {
+        tags: ["Users"], summary: "Получить пользователей", security: [{ sessionCookie: [] }],
+        responses: { "200": { description: "Список пользователей" }, "403": { description: "Только для администратора" } },
+      },
+      post: {
+        tags: ["Users"], summary: "Создать пользователя", security: [{ sessionCookie: [] }],
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManagedUserInput" } } } },
+        responses: { "201": { description: "Пользователь создан" }, "403": { description: "Только для администратора" } },
+      },
+    },
+    "/api/users/{id}": {
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+      get: { tags: ["Users"], summary: "Получить пользователя", security: [{ sessionCookie: [] }], responses: { "200": { description: "Пользователь" }, "404": { $ref: "#/components/responses/NotFound" } } },
+      patch: {
+        tags: ["Users"], summary: "Изменить пользователя", security: [{ sessionCookie: [] }],
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManagedUserInput" } } } },
+        responses: { "200": { description: "Пользователь обновлён" }, "403": { description: "Администратора изменять нельзя" } },
+      },
+    },
+    "/api/groups": {
+      get: { tags: ["Groups"], summary: "Получить доступные группы", security: [{ sessionCookie: [] }], responses: { "200": { description: "Список групп" } } },
+      post: {
+        tags: ["Groups"], summary: "Создать группу", security: [{ sessionCookie: [] }],
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/GroupInput" } } } },
+        responses: { "201": { description: "Группа создана" }, "403": { description: "Только для администратора" } },
+      },
+    },
+    "/api/groups/{id}": {
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+      get: { tags: ["Groups"], summary: "Получить группу с участниками", security: [{ sessionCookie: [] }], responses: { "200": { description: "Группа" } } },
+      patch: {
+        tags: ["Groups"], summary: "Изменить группу", security: [{ sessionCookie: [] }],
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/GroupInput" } } } },
+        responses: { "200": { description: "Группа обновлена" } },
+      },
+    },
+    "/api/groups/{id}/members": {
+      post: { tags: ["Groups"], summary: "Добавить участника", security: [{ sessionCookie: [] }], responses: { "201": { description: "Участник добавлен" } } },
+    },
+    "/api/groups/{id}/members/{userId}": {
+      patch: { tags: ["Groups"], summary: "Назначить или снять владельца", security: [{ sessionCookie: [] }], responses: { "200": { description: "Членство обновлено" } } },
+      delete: { tags: ["Groups"], summary: "Убрать участника", security: [{ sessionCookie: [] }], responses: { "204": { description: "Участник удалён из группы" } } },
     },
   },
 } as const;

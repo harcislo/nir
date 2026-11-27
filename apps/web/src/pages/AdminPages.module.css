@@ -1,0 +1,109 @@
+.page {
+  min-height: 100vh;
+  padding-bottom: 72px;
+}
+
+.container {
+  width: 100%;
+  padding: 24px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.subtitle {
+  margin-top: 4px;
+}
+
+.table {
+  height: 620px;
+  overflow: hidden;
+}
+
+.dialogGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.dialogError {
+  margin-bottom: 16px;
+}
+
+.sectionHeading {
+  margin-bottom: 8px;
+}
+
+.fullWidth {
+  grid-column: 1 / -1;
+}
+
+.memberships {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.membershipRow,
+.memberRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+}
+
+.membershipName,
+.memberName {
+  flex: 1;
+  min-width: 0;
+}
+
+.memberSecondary {
+  color: #617178;
+  font-size: 13px;
+}
+
+.detailSection {
+  margin-top: 24px;
+}
+
+.addMember {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+
+@media (max-width: 699px) {
+  .container {
+    padding: 20px 16px;
+  }
+
+  .heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dialogGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .fullWidth {
+    grid-column: auto;
+  }
+
+  .addMember {
+    grid-template-columns: 1fr;
+  }
+}

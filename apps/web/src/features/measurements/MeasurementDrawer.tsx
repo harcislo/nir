@@ -26,6 +26,7 @@ import {
   LinearProgress,
   Paper,
   TextField,
+  MenuItem,
   Typography,
 } from "@mui/material";
 import { Controller, useForm } from "react-hook-form";
@@ -34,6 +35,8 @@ import { TimePicker } from "@mui/x-date-pickers/TimePicker";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Measurement, PanelState } from "../../types";
+import { useCurrentUser } from "../auth/use-auth";
+import { listGroups } from "../../shared/api/groups";
 import { ApiError } from "../../shared/api/client";
 import {
   createMeasurement,
@@ -182,6 +185,9 @@ function MeasurementView({ measurement, onEdit, onDelete, notify }: {
         <div className={styles.detailGrid}>
           <DetailItem label="Название образца" value={measurement.sampleName} />
           <DetailItem label="Номер образца" value={measurement.sampleNumber} />
+          <DetailItem label="Группа" value={measurement.group.name} />
+          <DetailItem label="Автор записи" value={measurement.creator.fullName} />
+          <DetailItem label="Оператор" value={measurement.operator?.fullName} />
           <DetailItem label="Организация" value={measurement.organization} />
           <DetailItem label="Заказчик" value={measurement.customer} />
           <DetailItem label="Режим 1" value={measurement.mode1} />
@@ -211,8 +217,8 @@ function MeasurementView({ measurement, onEdit, onDelete, notify }: {
       </div>
       <Divider />
       <div className={styles.footer}>
-        <Button color="error" startIcon={<DeleteOutlineIcon />} onClick={onDelete}>Удалить</Button>
-        <Button variant="contained" startIcon={<EditOutlinedIcon />} onClick={onEdit}>Изменить</Button>
+        {measurement.permissions.canDelete ? <Button color="error" startIcon={<DeleteOutlineIcon />} onClick={onDelete}>Удалить</Button> : <span />}
+        {measurement.permissions.canEdit && <Button variant="contained" startIcon={<EditOutlinedIcon />} onClick={onEdit}>Изменить</Button>}
       </div>
     </div>
   );
@@ -227,6 +233,14 @@ function MeasurementForm({ mode, measurement, onDirtyChange, onCancel, onSaved, 
   notify: MeasurementDrawerProps["notify"];
 }) {
   const queryClient = useQueryClient();
+  const currentUser = useCurrentUser();
+  const groupsQuery = useQuery({ queryKey: ["groups", "available"], queryFn: () => listGroups() });
+  const availableGroups = (groupsQuery.data?.data ?? []).filter((group) =>
+    group.status === "ACTIVE" && (currentUser.data?.data.role === "ADMIN" || currentUser.data?.data.role === "OPERATOR" || group.isOwner),
+  );
+  const formGroups = measurement && !availableGroups.some((group) => group.id === measurement.group.id)
+    ? [...availableGroups, { id: measurement.group.id, name: measurement.group.name }]
+    : availableGroups;
   const defaults = useMemo(() => measurement ? measurementToForm(measurement) : emptyMeasurementForm, [measurement]);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -234,6 +248,11 @@ function MeasurementForm({ mode, measurement, onDirtyChange, onCancel, onSaved, 
   const form = useForm<MeasurementFormValues>({ resolver: zodResolver(measurementFormSchema), defaultValues: defaults });
 
   useEffect(() => { form.reset(defaults); setFile(null); setFileError(null); setIsDraggingFile(false); }, [defaults, form]);
+  useEffect(() => {
+    if (mode === "create" && !form.getValues("groupId") && availableGroups[0]) {
+      form.setValue("groupId", availableGroups[0].id);
+    }
+  }, [availableGroups, form, mode]);
   useEffect(() => { onDirtyChange(form.formState.isDirty || file !== null); }, [file, form.formState.isDirty, onDirtyChange]);
 
   const saveMutation = useMutation({
@@ -277,6 +296,20 @@ function MeasurementForm({ mode, measurement, onDirtyChange, onCancel, onSaved, 
       <div className={styles.content}>
         {saveError && <Alert severity="error" className={styles.formError}>{saveError}</Alert>}
         <div className={styles.formGrid}>
+          <Controller name="groupId" control={form.control} render={({ field, fieldState }) => (
+            <TextField
+              select
+              label="Группа"
+              required
+              {...field}
+              value={field.value ?? ""}
+              error={Boolean(fieldState.error)}
+              helperText={fieldState.error?.message}
+            >
+              {formGroups.map((group) => <MenuItem key={group.id} value={group.id}>{group.name}</MenuItem>)}
+            </TextField>
+          )} />
+          <div />
           <TextField label="Название образца" required {...form.register("sampleName")} error={Boolean(form.formState.errors.sampleName)} helperText={form.formState.errors.sampleName?.message} />
           <TextField label="Номер образца" required {...form.register("sampleNumber")} error={Boolean(form.formState.errors.sampleNumber)} helperText={form.formState.errors.sampleNumber?.message} />
           <TextField label="Организация" {...form.register("organization")} />

@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { Measurement, MeasurementInput } from "../../types";
 
 export const measurementFormSchema = z.object({
+  groupId: z.string().uuid("Выберите группу"),
+  operatorId: z.string(),
   sampleName: z.string().trim().min(1, "Укажите название образца").max(255),
   sampleNumber: z.string().trim().min(1, "Укажите номер образца").max(100),
   organization: z.string().max(255),
@@ -18,6 +20,8 @@ export const measurementFormSchema = z.object({
 export type MeasurementFormValues = z.infer<typeof measurementFormSchema>;
 
 export const emptyMeasurementForm: MeasurementFormValues = {
+  groupId: "",
+  operatorId: "",
   sampleName: "",
   sampleNumber: "",
   organization: "",
@@ -33,6 +37,8 @@ export const emptyMeasurementForm: MeasurementFormValues = {
 
 export function measurementToForm(measurement: Measurement): MeasurementFormValues {
   return {
+    groupId: measurement.group.id,
+    operatorId: measurement.operator?.id ?? "",
     sampleName: measurement.sampleName,
     sampleNumber: measurement.sampleNumber,
     organization: measurement.organization ?? "",
@@ -50,6 +56,7 @@ export function measurementToForm(measurement: Measurement): MeasurementFormValu
 export function formToMeasurementInput(values: MeasurementFormValues): MeasurementInput {
   return {
     ...values,
+    operatorId: values.operatorId || null,
     organization: values.organization || null,
     customer: values.customer || null,
     mode1: values.mode1 || null,
@@ -58,4 +65,3 @@ export function formToMeasurementInput(values: MeasurementFormValues): Measureme
     measurementTime: values.measurementTime || null,
   };
 }
-

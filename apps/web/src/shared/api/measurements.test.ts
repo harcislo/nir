@@ -8,6 +8,8 @@ describe("measurements API client", () => {
   it("trims input and converts blank optional values to null", () => {
     expect(
       normalizeMeasurementInput({
+        groupId: "11111111-1111-4111-8111-111111111111",
+        operatorId: null,
         sampleName: "  Проба  ",
         sampleNumber: "  7 ",
         organization: "  Лаборатория ",
@@ -40,6 +42,7 @@ describe("measurements API client", () => {
       }),
     );
     const filters: MeasurementFilters = {
+      groupId: "",
       dateFrom: "",
       dateTo: "",
       sampleName: "  сталь  ",

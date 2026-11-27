@@ -7,5 +7,7 @@ describe("OpenAPI document", () => {
     expect(openApiDocument.paths["/api/auth/login"]).toBeDefined();
     expect(openApiDocument.paths["/api/measurements"]).toBeDefined();
     expect(openApiDocument.paths["/api/measurements/{id}/file"]).toBeDefined();
+    expect(openApiDocument.paths["/api/users"]).toBeDefined();
+    expect(openApiDocument.paths["/api/groups"]).toBeDefined();
   });
 });

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1240" viewBox="0 0 1800 1240" role="img" aria-labelledby="title desc">
+  <title id="title">ER-диаграмма базы данных «ЛабЛог»</title>
+  <desc id="desc">Таблицы users, sessions, measurements и files с первичными и внешними ключами и кратностью связей.</desc>
+
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#16313a" flood-opacity="0.12"/>
+    </filter>
+    <style>
+      .entity { fill: #ffffff; stroke: #1f5260; stroke-width: 2; }
+      .header { fill: #116b7d; }
+      .entity-title { fill: #ffffff; font: 700 27px 'DejaVu Sans', Arial, sans-serif; }
+      .row-alt { fill: #f2f7f8; }
+      .separator { stroke: #d5e1e4; stroke-width: 1; }
+      .field { fill: #172c34; font: 500 18px 'DejaVu Sans Mono', monospace; }
+      .type { fill: #50656d; font: 400 17px 'DejaVu Sans Mono', monospace; }
+      .tag-pk { fill: #0d6677; }
+      .tag-fk { fill: #7756a8; }
+      .tag-uq { fill: #9a5b12; }
+      .tag-nn { fill: #59676c; }
+      .tag-text { fill: #ffffff; font: 700 13px 'DejaVu Sans', Arial, sans-serif; text-anchor: middle; dominant-baseline: middle; }
+      .relation { stroke: #263e47; stroke-width: 3; fill: none; }
+      .relation-label { fill: #172c34; font: 700 18px 'DejaVu Sans', Arial, sans-serif; text-anchor: middle; }
+      .relation-name { fill: #53686f; font: 500 16px 'DejaVu Sans', Arial, sans-serif; text-anchor: middle; }
+      .legend-title { fill: #172c34; font: 700 21px 'DejaVu Sans', Arial, sans-serif; }
+      .legend-text { fill: #445b63; font: 400 17px 'DejaVu Sans', Arial, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1800" height="1240" fill="#f7fafb"/>
+
+  <!-- USERS -->
+  <g filter="url(#shadow)">
+    <rect class="entity" x="80" y="60" width="700" height="232" rx="13"/>
+    <path class="header" d="M93 60h674a13 13 0 0 1 13 13v51H80V73a13 13 0 0 1 13-13z"/>
+    <text class="entity-title" x="110" y="101">users · пользователи</text>
+    <rect class="row-alt" x="82" y="166" width="696" height="42"/>
+    <rect class="row-alt" x="82" y="250" width="696" height="40" rx="0 0 11 11"/>
+    <path class="separator" d="M80 124h700M80 166h700M80 208h700M80 250h700"/>
+
+    <text class="field" x="108" y="151">id</text><text class="type" x="345" y="151">uuid</text>
+    <rect class="tag-pk" x="706" y="135" width="46" height="24" rx="6"/><text class="tag-text" x="729" y="147">PK</text>
+    <text class="field" x="108" y="193">login</text><text class="type" x="345" y="193">varchar(100)</text>
+    <rect class="tag-uq" x="650" y="177" width="46" height="24" rx="6"/><text class="tag-text" x="673" y="189">UQ</text>
+    <rect class="tag-nn" x="706" y="177" width="46" height="24" rx="6"/><text class="tag-text" x="729" y="189">NN</text>
+    <text class="field" x="108" y="235">password_hash</text><text class="type" x="345" y="235">text</text>
+    <rect class="tag-nn" x="706" y="219" width="46" height="24" rx="6"/><text class="tag-text" x="729" y="231">NN</text>
+    <text class="field" x="108" y="277">created_at</text><text class="type" x="345" y="277">timestamptz</text>
+    <rect class="tag-nn" x="706" y="261" width="46" height="24" rx="6"/><text class="tag-text" x="729" y="273">NN</text>
+  </g>
+
+  <!-- SESSIONS -->
+  <g filter="url(#shadow)">
+    <rect class="entity" x="80" y="510" width="700" height="274" rx="13"/>
+    <path class="header" d="M93 510h674a13 13 0 0 1 13 13v51H80v-51a13 13 0 0 1 13-13z"/>
+    <text class="entity-title" x="110" y="551">sessions · сессии</text>
+    <rect class="row-alt" x="82" y="616" width="696" height="42"/>
+    <rect class="row-alt" x="82" y="700" width="696" height="42"/>
+    <path class="separator" d="M80 574h700M80 616h700M80 658h700M80 700h700M80 742h700"/>
+
+    <text class="field" x="108" y="601">id</text><text class="type" x="345" y="601">uuid</text>
+    <rect class="tag-pk" x="706" y="585" width="46" height="24" rx="6"/><text class="tag-text" x="729" y="597">PK</text>
+    <text class="field" x="108" y="643">user_id</text><text class="type" x="345" y="643">uuid</text>
+    <rect class="tag-fk" x="650" y="627" width="46" height="24" rx="6"/><text class="tag-text" x="673" y="639">FK</text>
+    <rect class="tag-nn" x="706" y="627" width="46" height="24" rx="6"/><text class="tag-text" x="729" y="639">NN</text>
+    <text class="field" x="108" y="685">token_hash</text><text class="type" x="345" y="685">char(64)</text>
+    <rect class="tag-uq" x="650" y="669" width="46" height="24" rx="6"/><text class="tag-text" x="673" y="681">UQ</text>
+    <rect class="tag-nn" x="706" y="669" width="46" height="24" rx="6"/><text class="tag-text" x="729" y="681">NN</text>
+    <text class="field" x="108" y="727">expires_at</text><text class="type" x="345" y="727">timestamptz</text>
+    <rect class="tag-nn" x="706" y="711" width="46" height="24" rx="6"/><text class="tag-text" x="729" y="723">NN</text>
+    <text class="field" x="108" y="769">created_at</text><text class="type" x="345" y="769">timestamptz</text>
+    <rect class="tag-nn" x="706" y="753" width="46" height="24" rx="6"/><text class="tag-text" x="729" y="765">NN</text>
+  </g>
+
+  <!-- USERS TO SESSIONS -->
+  <path class="relation" d="M430 292V510"/>
+  <path class="relation" d="M417 307h26M417 494h26"/>
+  <circle cx="430" cy="478" r="7" fill="#f7fafb" stroke="#263e47" stroke-width="3"/>
+  <path class="relation" d="M430 494l-15-15M430 494l15-15"/>
+  <text class="relation-label" x="459" y="326">1</text>
+  <text class="relation-label" x="470" y="486">0..N</text>
+  <rect x="337" y="376" width="186" height="34" rx="17" fill="#f7fafb"/>
+  <text class="relation-name" x="430" y="399">открывает</text>
+
+  <!-- MEASUREMENTS -->
+  <g filter="url(#shadow)">
+    <rect class="entity" x="980" y="40" width="740" height="652" rx="13"/>
+    <path class="header" d="M993 40h714a13 13 0 0 1 13 13v51H980V53a13 13 0 0 1 13-13z"/>
+    <text class="entity-title" x="1010" y="81">measurements · измерения</text>
+    <rect class="row-alt" x="982" y="146" width="736" height="42"/>
+    <rect class="row-alt" x="982" y="230" width="736" height="42"/>
+    <rect class="row-alt" x="982" y="314" width="736" height="42"/>
+    <rect class="row-alt" x="982" y="398" width="736" height="42"/>
+    <rect class="row-alt" x="982" y="482" width="736" height="42"/>
+    <rect class="row-alt" x="982" y="566" width="736" height="42"/>
+    <rect class="row-alt" x="982" y="650" width="736" height="40" rx="0 0 11 11"/>
+    <path class="separator" d="M980 104h740M980 146h740M980 188h740M980 230h740M980 272h740M980 314h740M980 356h740M980 398h740M980 440h740M980 482h740M980 524h740M980 566h740M980 608h740M980 650h740"/>
+
+    <text class="field" x="1008" y="131">id</text><text class="type" x="1280" y="131">uuid</text><rect class="tag-pk" x="1646" y="115" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="127">PK</text>
+    <text class="field" x="1008" y="173">sample_name</text><text class="type" x="1280" y="173">varchar(255)</text><rect class="tag-nn" x="1646" y="157" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="169">NN</text>
+    <text class="field" x="1008" y="215">sample_number</text><text class="type" x="1280" y="215">varchar(100)</text><rect class="tag-nn" x="1646" y="199" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="211">NN</text>
+    <text class="field" x="1008" y="257">organization</text><text class="type" x="1280" y="257">varchar(255)</text>
+    <text class="field" x="1008" y="299">customer</text><text class="type" x="1280" y="299">varchar(255)</text>
+    <text class="field" x="1008" y="341">mode1</text><text class="type" x="1280" y="341">varchar(255)</text>
+    <text class="field" x="1008" y="383">mode2</text><text class="type" x="1280" y="383">varchar(255)</text>
+    <text class="field" x="1008" y="425">mode3</text><text class="type" x="1280" y="425">varchar(255)</text>
+    <text class="field" x="1008" y="467">measurement_date</text><text class="type" x="1280" y="467">date</text><rect class="tag-nn" x="1646" y="451" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="463">NN</text>
+    <text class="field" x="1008" y="509">measurement_time</text><text class="type" x="1280" y="509">time</text>
+    <text class="field" x="1008" y="551">is_reference</text><text class="type" x="1280" y="551">boolean</text><rect class="tag-nn" x="1646" y="535" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="547">NN</text>
+    <text class="field" x="1008" y="593">is_repair</text><text class="type" x="1280" y="593">boolean</text><rect class="tag-nn" x="1646" y="577" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="589">NN</text>
+    <text class="field" x="1008" y="635">created_at</text><text class="type" x="1280" y="635">timestamptz</text><rect class="tag-nn" x="1646" y="619" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="631">NN</text>
+    <text class="field" x="1008" y="677">updated_at</text><text class="type" x="1280" y="677">timestamptz</text><rect class="tag-nn" x="1646" y="661" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="673">NN</text>
+  </g>
+
+  <!-- FILES -->
+  <g filter="url(#shadow)">
+    <rect class="entity" x="980" y="830" width="740" height="358" rx="13"/>
+    <path class="header" d="M993 830h714a13 13 0 0 1 13 13v51H980v-51a13 13 0 0 1 13-13z"/>
+    <text class="entity-title" x="1010" y="871">files · файлы</text>
+    <rect class="row-alt" x="982" y="936" width="736" height="42"/>
+    <rect class="row-alt" x="982" y="1020" width="736" height="42"/>
+    <rect class="row-alt" x="982" y="1104" width="736" height="42"/>
+    <path class="separator" d="M980 894h740M980 936h740M980 978h740M980 1020h740M980 1062h740M980 1104h740M980 1146h740"/>
+
+    <text class="field" x="1008" y="921">id</text><text class="type" x="1280" y="921">uuid</text><rect class="tag-pk" x="1646" y="905" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="917">PK</text>
+    <text class="field" x="1008" y="963">measurement_id</text><text class="type" x="1280" y="963">uuid</text>
+    <rect class="tag-fk" x="1534" y="947" width="46" height="24" rx="6"/><text class="tag-text" x="1557" y="959">FK</text><rect class="tag-uq" x="1590" y="947" width="46" height="24" rx="6"/><text class="tag-text" x="1613" y="959">UQ</text><rect class="tag-nn" x="1646" y="947" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="959">NN</text>
+    <text class="field" x="1008" y="1005">original_name</text><text class="type" x="1280" y="1005">varchar(255)</text><rect class="tag-nn" x="1646" y="989" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="1001">NN</text>
+    <text class="field" x="1008" y="1047">object_key</text><text class="type" x="1280" y="1047">text</text><rect class="tag-uq" x="1590" y="1031" width="46" height="24" rx="6"/><text class="tag-text" x="1613" y="1043">UQ</text><rect class="tag-nn" x="1646" y="1031" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="1043">NN</text>
+    <text class="field" x="1008" y="1089">size</text><text class="type" x="1280" y="1089">integer ≤ 10 MB</text><rect class="tag-nn" x="1646" y="1073" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="1085">NN</text>
+    <text class="field" x="1008" y="1131">mime_type</text><text class="type" x="1280" y="1131">varchar(100)</text><rect class="tag-nn" x="1646" y="1115" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="1127">NN</text>
+    <text class="field" x="1008" y="1173">created_at</text><text class="type" x="1280" y="1173">timestamptz</text><rect class="tag-nn" x="1646" y="1157" width="46" height="24" rx="6"/><text class="tag-text" x="1669" y="1169">NN</text>
+  </g>
+
+  <!-- MEASUREMENTS TO FILES -->
+  <path class="relation" d="M1350 692V830"/>
+  <path class="relation" d="M1337 707h26M1337 815h26"/>
+  <circle cx="1350" cy="799" r="7" fill="#f7fafb" stroke="#263e47" stroke-width="3"/>
+  <text class="relation-label" x="1379" y="726">1</text>
+  <text class="relation-label" x="1390" y="807">0..1</text>
+  <rect x="1271" y="746" width="158" height="32" rx="16" fill="#f7fafb"/>
+  <text class="relation-name" x="1350" y="768">содержит</text>
+
+  <!-- LEGEND -->
+  <g transform="translate(80 900)">
+    <text class="legend-title" x="0" y="0">Условные обозначения</text>
+    <rect class="tag-pk" x="0" y="28" width="46" height="24" rx="6"/><text class="tag-text" x="23" y="40">PK</text><text class="legend-text" x="60" y="47">первичный ключ</text>
+    <rect class="tag-fk" x="0" y="68" width="46" height="24" rx="6"/><text class="tag-text" x="23" y="80">FK</text><text class="legend-text" x="60" y="87">внешний ключ</text>
+    <rect class="tag-uq" x="0" y="108" width="46" height="24" rx="6"/><text class="tag-text" x="23" y="120">UQ</text><text class="legend-text" x="60" y="127">уникальное значение</text>
+    <rect class="tag-nn" x="0" y="148" width="46" height="24" rx="6"/><text class="tag-text" x="23" y="160">NN</text><text class="legend-text" x="60" y="167">обязательное поле (NOT NULL)</text>
+    <text class="legend-text" x="0" y="215">ON DELETE CASCADE для обеих связей</text>
+    <text class="legend-text" x="0" y="247">0..N — ноль или много; 0..1 — ноль или один</text>
+  </g>
+</svg>
