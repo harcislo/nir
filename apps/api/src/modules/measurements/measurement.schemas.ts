@@ -45,10 +45,17 @@ export const measurementUpdateSchema = z.object(measurementFields).partial().ref
 
 const queryBoolean = z.enum(["true", "false"]).transform((value) => value === "true");
 
+export const measurementSortFields = [
+  "measurementDate", "measurementTime", "sampleName", "sampleNumber", "group", "creator",
+  "organization", "customer", "mode1", "mode2", "mode3", "isReference", "isRepair",
+] as const;
+
 export const measurementListQuerySchema = z
   .object({
     page: z.coerce.number().int().positive().default(1),
     pageSize: z.coerce.number().pipe(z.union([z.literal(20), z.literal(50), z.literal(100)])).default(20),
+    sortBy: z.enum(measurementSortFields).default("measurementDate"),
+    sortDirection: z.enum(["asc", "desc"]).default("desc"),
     dateFrom: date.optional(),
     dateTo: date.optional(),
     sampleName: z.string().trim().max(255).optional(),

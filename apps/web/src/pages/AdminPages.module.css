@@ -25,6 +25,13 @@
   overflow: hidden;
 }
 
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
 .dialogGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -36,12 +43,33 @@
   margin-bottom: 16px;
 }
 
-.sectionHeading {
-  margin-bottom: 8px;
-}
-
 .fullWidth {
   grid-column: 1 / -1;
+}
+
+.membershipsFieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  scroll-margin-block: 12px;
+}
+
+.membershipsFieldset[aria-invalid="true"] {
+  outline: 1px solid #d32f2f;
+  outline-offset: 6px;
+}
+
+.membershipsLegend.membershipsLegend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.membershipsMessage.membershipsMessage {
+  margin: 0 0 8px;
 }
 
 .memberships {

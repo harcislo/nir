@@ -28,6 +28,7 @@ export interface MeasurementRow extends QueryResultRow {
   creator_name: string;
   operator_id: string | null;
   operator_name: string | null;
+  operator_deleted: boolean;
   file_id: string | null;
   file_original_name: string | null;
   file_size: number | null;
@@ -42,6 +43,7 @@ const selectColumns = `
   m.group_id, g.name AS group_name,
   m.created_by, creator.full_name AS creator_name,
   m.operator_id, operator.full_name AS operator_name,
+  operator.deleted_at IS NOT NULL AS operator_deleted,
   f.id AS file_id, f.original_name AS file_original_name, f.size AS file_size,
   (
     $2 = 'ADMIN'
@@ -80,6 +82,29 @@ const visibilityCondition = `(
   )
 )`;
 
+const measurementSortColumns: Record<MeasurementListQuery["sortBy"], string> = {
+  measurementDate: "m.measurement_date",
+  measurementTime: "m.measurement_time",
+  sampleName: "m.sample_name",
+  sampleNumber: "m.sample_number",
+  group: "g.name",
+  creator: "creator.full_name",
+  organization: "m.organization",
+  customer: "m.customer",
+  mode1: "m.mode1",
+  mode2: "m.mode2",
+  mode3: "m.mode3",
+  isReference: "m.is_reference",
+  isRepair: "m.is_repair",
+};
+
+const chronologicalOrder = [
+  ["m.measurement_date", "DESC"],
+  ["m.measurement_time", "DESC NULLS LAST"],
+  ["m.created_at", "DESC"],
+  ["m.id", "DESC"],
+] as const;
+
 export async function listMeasurements(query: MeasurementListQuery, user: AuthenticatedUser) {
   const conditions: string[] = [visibilityCondition];
   const values: unknown[] = [user.id, user.role];
@@ -105,6 +130,14 @@ export async function listMeasurements(query: MeasurementListQuery, user: Authen
   if (query.hasFile !== undefined) conditions.push(query.hasFile ? "f.id IS NOT NULL" : "f.id IS NULL");
 
   const where = `WHERE ${conditions.join(" AND ")}`;
+  const sortColumn = measurementSortColumns[query.sortBy];
+  const sortDirection = query.sortDirection === "asc" ? "ASC" : "DESC";
+  const orderBy = [
+    `${sortColumn} ${sortDirection}${query.sortBy === "measurementDate" ? "" : " NULLS LAST"}`,
+    ...chronologicalOrder
+      .filter(([column]) => column !== sortColumn)
+      .map(([column, direction]) => `${column} ${direction}`),
+  ].join(", ");
   const filterValues = [...values];
   values.push(query.pageSize, (query.page - 1) * query.pageSize);
   const limitParameter = `$${values.length - 1}`;
@@ -113,7 +146,7 @@ export async function listMeasurements(query: MeasurementListQuery, user: Authen
     pool.query<MeasurementRow>(
       `SELECT ${selectColumns}
        FROM measurements m ${joins} ${where}
-       ORDER BY m.measurement_date DESC, m.measurement_time DESC NULLS LAST, m.created_at DESC
+       ORDER BY ${orderBy}
        LIMIT ${limitParameter} OFFSET ${offsetParameter}`,
       values,
     ),
@@ -209,7 +242,8 @@ export async function updateMeasurement(id: string, input: MeasurementUpdateInpu
     return { kind: "invalid-group" as const };
   }
   const targetOperatorId = input.operatorId === undefined ? current.operator_id : input.operatorId;
-  const operatorNeedsValidation = input.operatorId !== undefined || targetGroupId !== current.group_id;
+  const operatorNeedsValidation = input.operatorId !== undefined
+    || (targetGroupId !== current.group_id && !current.operator_deleted);
   if (operatorNeedsValidation && targetOperatorId && !(await isValidOperator(targetGroupId, targetOperatorId))) {
     return { kind: "invalid-operator" as const };
   }

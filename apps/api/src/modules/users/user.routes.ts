@@ -3,7 +3,7 @@ import { Router } from "express";
 import { AppError } from "../../errors.js";
 import { requireAdmin } from "../auth/auth.middleware.js";
 import type { ManagedUserRow } from "./user.repository.js";
-import { createUser, findManagedUserById, listUsers, updateUser } from "./user.repository.js";
+import { createUser, deleteUser, findManagedUserById, listUsers, updateUser } from "./user.repository.js";
 import {
   userCreateSchema,
   userIdParameterSchema,
@@ -67,3 +67,14 @@ userRouter.patch("/:id", async (request, response) => {
   response.json({ data: presentUser(result.user) });
 });
 
+userRouter.delete("/:id", async (request, response) => {
+  const { id } = userIdParameterSchema.parse(request.params);
+  const result = await deleteUser(id);
+  if (result === "not-found") {
+    throw new AppError(404, "USER_NOT_FOUND", "Пользователь не найден");
+  }
+  if (result === "admin-protected") {
+    throw new AppError(403, "ADMIN_PROTECTED", "Единственного администратора нельзя удалить");
+  }
+  response.status(204).send();
+});

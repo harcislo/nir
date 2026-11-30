@@ -25,6 +25,14 @@ describe("measurement schemas", () => {
     expect(() => measurementListQuerySchema.parse({ pageSize: "25" })).toThrow();
   });
 
+  it("defaults to newest measurements and validates the requested sort", () => {
+    expect(measurementListQuerySchema.parse({})).toMatchObject({ sortBy: "measurementDate", sortDirection: "desc" });
+    expect(measurementListQuerySchema.parse({ sortBy: "sampleName", sortDirection: "asc" }))
+      .toMatchObject({ sortBy: "sampleName", sortDirection: "asc" });
+    expect(measurementListQuerySchema.safeParse({ sortBy: "file" }).success).toBe(false);
+    expect(measurementListQuerySchema.safeParse({ sortDirection: "ascending" }).success).toBe(false);
+  });
+
   it("does not inject defaults into a partial update", () => {
     expect(measurementUpdateSchema.parse({ sampleName: "Новое имя" })).toEqual({
       sampleName: "Новое имя",

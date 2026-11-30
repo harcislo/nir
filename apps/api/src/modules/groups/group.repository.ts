@@ -122,7 +122,8 @@ export async function addGroupMember(groupId: string, userId: string, isOwner: b
      SELECT u.id, g.id, $3
      FROM users u
      CROSS JOIN groups g
-     WHERE u.id = $1 AND g.id = $2
+     WHERE u.id = $1 AND g.id = $2 AND u.deleted_at IS NULL
+     FOR SHARE OF u
      ON CONFLICT (user_id, group_id) DO UPDATE SET is_owner = EXCLUDED.is_owner`,
     [userId, groupId, isOwner],
   );

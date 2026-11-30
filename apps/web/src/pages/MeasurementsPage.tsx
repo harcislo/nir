@@ -22,9 +22,10 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { DataGrid, type GridColDef, type GridPaginationModel } from "@mui/x-data-grid";
+import { DataGrid, type GridColDef, type GridPaginationModel, type GridSortModel } from "@mui/x-data-grid";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
+import { formatPaginationRows } from "../app/theme";
 import { useCurrentUser, authQueryKey } from "../features/auth/use-auth";
 import { emptyFilters, MeasurementFiltersPanel } from "../features/measurements/MeasurementFilters";
 import { MeasurementDrawer } from "../features/measurements/MeasurementDrawer";
@@ -43,14 +44,23 @@ export function MeasurementsPage() {
   const [draftFilters, setDraftFilters] = useState<MeasurementFilters>(emptyFilters);
   const [filters, setFilters] = useState<MeasurementFilters>(emptyFilters);
   const [pagination, setPagination] = useState<GridPaginationModel>({ page: 0, pageSize: 20 });
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
   const [panel, setPanel] = useState<PanelState>(null);
   const [deleteTarget, setDeleteTarget] = useState<Measurement | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
 
+  const sortItem = sortModel[0];
+  const sort = sortItem?.sort ? { field: sortItem.field, direction: sortItem.sort } : undefined;
   const measurementsQuery = useQuery({
-    queryKey: ["measurements", "list", pagination.page, pagination.pageSize, filters],
-    queryFn: () => listMeasurements({ page: pagination.page + 1, pageSize: pagination.pageSize as 20 | 50 | 100, filters }),
+    queryKey: ["measurements", "list", pagination.page, pagination.pageSize, filters, sort],
+    queryFn: () => listMeasurements({
+      page: pagination.page + 1,
+      pageSize: pagination.pageSize as 20 | 50 | 100,
+      filters,
+      sort,
+    }),
     placeholderData: keepPreviousData,
+    staleTime: 0,
   });
   const groupsQuery = useQuery({ queryKey: ["groups", "available"], queryFn: () => listGroups() });
   const groups = groupsQuery.data?.data ?? [];
@@ -86,8 +96,8 @@ export function MeasurementsPage() {
   };
 
   const columns = useMemo<GridColDef<Measurement>[]>(() => [
-    { field: "measurementDate", headerName: "Дата", width: 115, renderCell: ({ value }) => value ? dayjs(String(value)).format("DD.MM.YYYY") : "—" },
-    { field: "measurementTime", headerName: "Время", width: 85, renderCell: ({ value }) => value ? String(value).slice(0, 5) : "—" },
+    { field: "measurementDate", headerName: "Дата", width: 115, renderCell: ({ value }) => value ? dayjs(String(value)).format("DD.MM.YYYY") : "-" },
+    { field: "measurementTime", headerName: "Время", width: 85, renderCell: ({ value }) => value ? String(value).slice(0, 5) : "-" },
     { field: "sampleName", headerName: "Образец", minWidth: 180, flex: 1 },
     { field: "sampleNumber", headerName: "№", width: 120 },
     { field: "group", headerName: "Группа", minWidth: 150, flex: 1, valueGetter: (_value, row) => row.group.name },
@@ -99,7 +109,7 @@ export function MeasurementsPage() {
     { field: "mode3", headerName: "Режим 3", width: 120 },
     { field: "isReference", headerName: "Эталон", width: 95, align: "center", headerAlign: "center", renderCell: ({ value }) => <Chip size="small" label={value ? "Да" : "Нет"} color={value ? "primary" : "default"} variant={value ? "filled" : "outlined"} /> },
     { field: "isRepair", headerName: "Ремонт", width: 95, align: "center", headerAlign: "center", renderCell: ({ value }) => <Chip size="small" label={value ? "Да" : "Нет"} color={value ? "warning" : "default"} variant={value ? "filled" : "outlined"} /> },
-    { field: "file", headerName: "Файл", width: 100, sortable: false, renderCell: ({ row }) => row.file ? <Chip size="small" label="Есть" color="success" variant="outlined" /> : "—" },
+    { field: "file", headerName: "Файл", width: 100, sortable: false, renderCell: ({ row }) => row.file ? <Chip size="small" label="Есть" color="success" variant="outlined" /> : "-" },
     {
       field: "actions", headerName: "Действия", width: 185, sortable: false, filterable: false,
       renderCell: ({ row }) => (
@@ -141,6 +151,12 @@ export function MeasurementsPage() {
               columns={columns}
               loading={measurementsQuery.isFetching}
               rowCount={measurementsQuery.data?.pagination.total ?? 0}
+              sortingMode="server"
+              sortModel={sortModel}
+              onSortModelChange={(model) => {
+                setSortModel(model);
+                setPagination((current) => ({ ...current, page: 0 }));
+              }}
               paginationMode="server"
               paginationModel={pagination}
               onPaginationModelChange={setPagination}
@@ -153,7 +169,7 @@ export function MeasurementsPage() {
                 noRowsLabel: "Записей пока нет",
                 noResultsOverlayLabel: "По фильтрам ничего не найдено",
                 paginationRowsPerPage: "Строк на странице:",
-                paginationDisplayedRows: ({ from, to, count }) => `${from}–${to} из ${count}`,
+                paginationDisplayedRows: formatPaginationRows,
                 paginationItemAriaLabel: (type) => ({
                   first: "Первая страница",
                   last: "Последняя страница",

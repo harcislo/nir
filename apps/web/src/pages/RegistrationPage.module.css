@@ -1,0 +1,28 @@
+.card {
+  max-width: 680px;
+  display: grid;
+  gap: 16px;
+}
+
+.intro {
+  display: grid;
+  gap: 8px;
+}
+
+.fields {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-inline-start: 24px;
+}
+
+.description {
+  color: #5d6b73;
+}
+
+.roles {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}

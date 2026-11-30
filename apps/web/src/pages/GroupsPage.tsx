@@ -8,7 +8,7 @@ import {
   FormControlLabel, IconButton, MenuItem, Paper, Switch, TextField, Tooltip, Typography,
 } from "@mui/material";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { ApiError } from "../shared/api/client";
 import {
   addGroupMember, createGroup, getGroup, listGroups, removeGroupMember,
@@ -32,6 +32,7 @@ export function GroupsPage() {
   const [newMemberId, setNewMemberId] = useState("");
   const [newMemberOwner, setNewMemberOwner] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveAttempted, setSaveAttempted] = useState(false);
   const detailQuery = useQuery({ queryKey: ["groups", "detail", selectedId], queryFn: () => getGroup(selectedId!), enabled: Boolean(selectedId) });
 
   const invalidate = async () => {
@@ -57,8 +58,12 @@ export function GroupsPage() {
     onSuccess: async () => { setNewMemberId(""); setNewMemberOwner(false); await invalidate(); },
   });
 
-  const openCreate = () => { setDraft(emptyDraft); setError(null); setEditing("create"); };
-  const openEdit = (group: Group) => { setDraft({ name: group.name, description: group.description ?? "", status: group.status }); setError(null); setEditing(group); };
+  const openEditor = (target: Group | "create") => {
+    setDraft(target === "create" ? emptyDraft : { name: target.name, description: target.description ?? "", status: target.status });
+    setError(null);
+    setSaveAttempted(false);
+    setEditing(target);
+  };
   const columns = useMemo<GridColDef<Group>[]>(() => [
     { field: "name", headerName: "Название", minWidth: 220, flex: 1 },
     { field: "description", headerName: "Описание", minWidth: 280, flex: 2 },
@@ -66,19 +71,35 @@ export function GroupsPage() {
     { field: "status", headerName: "Статус", width: 130, renderCell: ({ value }) => <Chip size="small" color={value === "ACTIVE" ? "success" : "default"} label={value === "ACTIVE" ? "Активна" : "В архиве"} /> },
     { field: "actions", headerName: "Действия", width: 120, sortable: false, renderCell: ({ row }) => <>
       <Tooltip title="Участники"><IconButton size="small" onClick={() => setSelectedId(row.id)}><VisibilityOutlinedIcon fontSize="small" /></IconButton></Tooltip>
-      <Tooltip title="Редактировать"><IconButton size="small" onClick={() => openEdit(row)}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+      <Tooltip title="Редактировать"><IconButton size="small" onClick={() => openEditor(row)}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
     </> },
   ], []);
 
   const detail = detailQuery.data?.data;
   const availableUsers = (usersQuery.data?.data ?? []).filter((user) => user.status === "ACTIVE" && !detail?.members.some((member) => member.id === user.id));
+  const nameError = draft.name.trim() ? undefined : "Укажите название группы";
+
+  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (save.isPending) return;
+
+    setSaveAttempted(true);
+    setError(null);
+
+    if (nameError) {
+      event.currentTarget.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
+      return;
+    }
+
+    save.mutate();
+  };
 
   return <div className={styles.page}>
     <PortalHeader />
     <main className={styles.container}>
       <div className={styles.heading}>
         <div><Typography variant="h4">Группы</Typography><Typography color="text.secondary" className={styles.subtitle}>Доступ к измерениям и владельцы групп</Typography></div>
-        <Button variant="contained" size="large" startIcon={<AddIcon />} onClick={openCreate}>Добавить группу</Button>
+        <Button variant="contained" size="large" startIcon={<AddIcon />} onClick={() => openEditor("create")}>Добавить группу</Button>
       </div>
       <Paper variant="outlined" className={styles.table}>
         {groupsQuery.isError ? <Alert severity="error">Не удалось загрузить группы</Alert> : <DataGrid rows={groupsQuery.data?.data ?? []} columns={columns} loading={groupsQuery.isLoading} disableRowSelectionOnClick disableColumnMenu onRowDoubleClick={({ row }) => setSelectedId(row.id)} pageSizeOptions={[20, 50]} initialState={{ pagination: { paginationModel: { pageSize: 20 } } }} />}
@@ -89,13 +110,16 @@ export function GroupsPage() {
       <DialogTitle>{editing === "create" ? "Новая группа" : "Редактирование группы"}</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error" className={styles.dialogError}>{error}</Alert>}
-        <div className={styles.dialogGrid}>
-          <TextField className={styles.fullWidth} label="Название" required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+        <form id="group-editor-form" className={styles.dialogGrid} noValidate onSubmit={handleSave}>
+          <TextField name="name" className={styles.fullWidth} label="Название" required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} error={saveAttempted && Boolean(nameError)} helperText={saveAttempted ? nameError : undefined} />
           <TextField className={styles.fullWidth} label="Описание" multiline minRows={3} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
           <TextField select label="Статус" value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as Group["status"] })}><MenuItem value="ACTIVE">Активна</MenuItem><MenuItem value="ARCHIVED">В архиве</MenuItem></TextField>
-        </div>
+        </form>
       </DialogContent>
-      <DialogActions><Button onClick={() => setEditing(null)}>Отмена</Button><Button variant="contained" disabled={!draft.name.trim() || save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Сохраняем…" : "Сохранить"}</Button></DialogActions>
+      <DialogActions>
+        <Button onClick={() => setEditing(null)} disabled={save.isPending}>Отмена</Button>
+        <Button type="submit" form="group-editor-form" variant="contained" disabled={save.isPending}>{save.isPending ? "Сохраняем…" : "Сохранить"}</Button>
+      </DialogActions>
     </Dialog>
 
     <Dialog open={selectedId !== null} onClose={() => setSelectedId(null)} fullWidth maxWidth="md">

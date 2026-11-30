@@ -1,4 +1,5 @@
 import { config } from "./config.js";
+import { measurementSortFields } from "./modules/measurements/measurement.schemas.js";
 
 export const openApiDocument = {
   openapi: "3.1.0",
@@ -241,6 +242,8 @@ export const openApiDocument = {
         parameters: [
           { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
           { name: "pageSize", in: "query", schema: { type: "integer", enum: [20, 50, 100], default: 20 } },
+          { name: "sortBy", in: "query", schema: { type: "string", enum: measurementSortFields, default: "measurementDate" } },
+          { name: "sortDirection", in: "query", schema: { type: "string", enum: ["asc", "desc"], default: "desc" } },
           { name: "dateFrom", in: "query", schema: { type: "string", format: "date" } },
           { name: "dateTo", in: "query", schema: { type: "string", format: "date" } },
           { name: "sampleName", in: "query", schema: { type: "string" } },
@@ -259,6 +262,7 @@ export const openApiDocument = {
         ],
         responses: {
           "200": { description: "Страница измерений" },
+          "400": { $ref: "#/components/responses/ValidationError" },
           "401": { $ref: "#/components/responses/Unauthorized" },
         },
       },
@@ -366,8 +370,23 @@ export const openApiDocument = {
       },
       post: {
         tags: ["Users"], summary: "Создать пользователя", security: [{ sessionCookie: [] }],
-        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManagedUserInput" } } } },
-        responses: { "201": { description: "Пользователь создан" }, "403": { description: "Только для администратора" } },
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ManagedUserInput",
+                required: ["password"],
+                properties: { memberships: { minItems: 1 } },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Пользователь создан" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "403": { description: "Только для администратора" },
+        },
       },
     },
     "/api/users/{id}": {
@@ -377,6 +396,17 @@ export const openApiDocument = {
         tags: ["Users"], summary: "Изменить пользователя", security: [{ sessionCookie: [] }],
         requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManagedUserInput" } } } },
         responses: { "200": { description: "Пользователь обновлён" }, "403": { description: "Администратора изменять нельзя" } },
+      },
+      delete: {
+        tags: ["Users"], summary: "Удалить учётную запись пользователя", security: [{ sessionCookie: [] }],
+        description: "Завершает сеансы, исключает пользователя из групп и освобождает логин. История измерений сохраняется.",
+        responses: {
+          "204": { description: "Пользователь удалён" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "403": { description: "Только администратор может удалить учётную запись обычного пользователя или оператора" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
       },
     },
     "/api/groups": {

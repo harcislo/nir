@@ -11,5 +11,6 @@ export function validateFile(file: { size: number }) {
 
 export const uploadFile = multer({
   storage: multer.memoryStorage(),
+  defParamCharset: "utf8",
   limits: { fileSize: MAX_FILE_SIZE, files: 1 },
 });

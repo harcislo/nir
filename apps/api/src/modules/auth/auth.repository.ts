@@ -29,7 +29,7 @@ export async function findUserByLogin(login: string) {
   const result = await pool.query<UserRow>(
     `SELECT id, login, password_hash, full_name, role, status
      FROM users
-     WHERE login = $1`,
+     WHERE login = $1 AND deleted_at IS NULL`,
     [login],
   );
   return result.rows[0] ?? null;
@@ -42,7 +42,7 @@ export async function upsertAdmin(login: string, passwordHash: string) {
     const result = await client.query<AuthenticatedUser>(
       `INSERT INTO users (login, password_hash, full_name, role, status)
        VALUES ($1, $2, $1, 'ADMIN', 'ACTIVE')
-       ON CONFLICT (login) DO UPDATE
+       ON CONFLICT (login) WHERE deleted_at IS NULL DO UPDATE
        SET password_hash = EXCLUDED.password_hash,
            role = 'ADMIN',
            status = 'ACTIVE'
@@ -68,10 +68,15 @@ export async function upsertAdmin(login: string, passwordHash: string) {
 
 export async function createSession(userId: string, token: string, expiresAt: Date) {
   await pool.query("DELETE FROM sessions WHERE expires_at <= now()");
-  await pool.query(
-    "INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)",
+  const result = await pool.query(
+    `INSERT INTO sessions (user_id, token_hash, expires_at)
+     SELECT id, $2, $3
+     FROM users
+     WHERE id = $1 AND status = 'ACTIVE' AND deleted_at IS NULL
+     FOR SHARE`,
     [userId, hashSessionToken(token), expiresAt],
   );
+  return result.rowCount === 1;
 }
 
 export async function findUserBySessionToken(token: string) {
@@ -85,7 +90,8 @@ export async function findUserBySessionToken(token: string) {
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1
        AND s.expires_at > now()
-       AND u.status = 'ACTIVE'`,
+       AND u.status = 'ACTIVE'
+       AND u.deleted_at IS NULL`,
     [hashSessionToken(token)],
   );
   return result.rows[0] ?? null;

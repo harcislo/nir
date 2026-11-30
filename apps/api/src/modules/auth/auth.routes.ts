@@ -32,7 +32,9 @@ authRouter.post("/login", loginRateLimiter, async (request, response) => {
 
   const token = randomBytes(32).toString("base64url");
   const maxAge = config.SESSION_TTL_HOURS * 60 * 60 * 1_000;
-  await createSession(user.id, token, new Date(Date.now() + maxAge));
+  if (!(await createSession(user.id, token, new Date(Date.now() + maxAge)))) {
+    throw new AppError(401, "INVALID_CREDENTIALS", "Неверный логин или пароль");
+  }
 
   response.cookie(config.SESSION_COOKIE_NAME, token, { ...cookieOptions, maxAge });
   response.json({

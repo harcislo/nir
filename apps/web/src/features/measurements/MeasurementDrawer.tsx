@@ -75,7 +75,7 @@ function DetailItem({ label, value }: { label: string; value: ReactNode }) {
       <Typography variant="caption" color="text.secondary" className={styles.detailLabel}>
         {label}
       </Typography>
-      <Typography variant="body1">{value || "—"}</Typography>
+      <Typography variant="body1">{value || "-"}</Typography>
     </div>
   );
 }
@@ -246,6 +246,8 @@ function MeasurementForm({ mode, measurement, onDirtyChange, onCancel, onSaved, 
   const [fileError, setFileError] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const form = useForm<MeasurementFormValues>({ resolver: zodResolver(measurementFormSchema), defaultValues: defaults });
+  const { ref: sampleNameRef, ...sampleNameField } = form.register("sampleName");
+  const { ref: sampleNumberRef, ...sampleNumberField } = form.register("sampleNumber");
 
   useEffect(() => { form.reset(defaults); setFile(null); setFileError(null); setIsDraggingFile(false); }, [defaults, form]);
   useEffect(() => {
@@ -291,7 +293,7 @@ function MeasurementForm({ mode, measurement, onDirtyChange, onCancel, onSaved, 
   const saveError = saveMutation.error instanceof ApiError ? saveMutation.error.message : saveMutation.isError ? "Не удалось сохранить запись" : null;
 
   return (
-    <form onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))} className={styles.form}>
+    <form noValidate onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))} className={styles.form}>
       {saveMutation.isPending && <LinearProgress />}
       <div className={styles.content}>
         {saveError && <Alert severity="error" className={styles.formError}>{saveError}</Alert>}
@@ -310,15 +312,15 @@ function MeasurementForm({ mode, measurement, onDirtyChange, onCancel, onSaved, 
             </TextField>
           )} />
           <div />
-          <TextField label="Название образца" required {...form.register("sampleName")} error={Boolean(form.formState.errors.sampleName)} helperText={form.formState.errors.sampleName?.message} />
-          <TextField label="Номер образца" required {...form.register("sampleNumber")} error={Boolean(form.formState.errors.sampleNumber)} helperText={form.formState.errors.sampleNumber?.message} />
+          <TextField label="Название образца" required inputRef={sampleNameRef} {...sampleNameField} error={Boolean(form.formState.errors.sampleName)} helperText={form.formState.errors.sampleName?.message} />
+          <TextField label="Номер образца" required inputRef={sampleNumberRef} {...sampleNumberField} error={Boolean(form.formState.errors.sampleNumber)} helperText={form.formState.errors.sampleNumber?.message} />
           <TextField label="Организация" {...form.register("organization")} />
           <TextField label="Заказчик" {...form.register("customer")} />
           <TextField label="Режим 1" {...form.register("mode1")} />
           <TextField label="Режим 2" {...form.register("mode2")} />
           <TextField label="Режим 3" {...form.register("mode3")} />
           <Controller name="measurementDate" control={form.control} render={({ field, fieldState }) => (
-            <DatePicker label="Дата измерения *" value={field.value ? dayjs(field.value) : null} onChange={(date) => field.onChange(date?.isValid() ? date.format("YYYY-MM-DD") : "")} slotProps={{ textField: { size: "small", className: styles.dateTimeField, error: Boolean(fieldState.error), helperText: fieldState.error?.message } }} />
+            <DatePicker label="Дата измерения" value={field.value ? dayjs(field.value) : null} onChange={(date) => field.onChange(date?.isValid() ? date.format("YYYY-MM-DD") : "")} slotProps={{ textField: { required: true, size: "small", className: styles.dateTimeField, error: Boolean(fieldState.error), helperText: fieldState.error?.message } }} />
           )} />
           <Controller name="measurementTime" control={form.control} render={({ field, fieldState }) => (
             <TimePicker label="Время измерения" ampm={false} value={field.value ? dayjs(`2000-01-01T${field.value}`) : null} onChange={(time) => field.onChange(time?.isValid() ? time.format("HH:mm") : "")} slotProps={{ textField: { size: "small", className: styles.dateTimeField, error: Boolean(fieldState.error), helperText: fieldState.error?.message } }} />

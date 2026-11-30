@@ -18,6 +18,14 @@ describe("user schemas", () => {
     expect(userCreateSchema.parse(validUser).memberships).toHaveLength(2);
   });
 
+  it.each([{ memberships: undefined }, { memberships: [] }])("requires a group when creating a user (%j)", ({ memberships }) => {
+    const result = userCreateSchema.safeParse({ ...validUser, memberships });
+    expect(result.error?.issues).toContainEqual(expect.objectContaining({
+      path: ["memberships"],
+      message: "Выберите хотя бы одну группу",
+    }));
+  });
+
   it("does not allow creating a second administrator", () => {
     expect(() => userCreateSchema.parse({ ...validUser, role: "ADMIN" })).toThrow();
   });

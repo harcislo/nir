@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { app } from "../app.js";
 import { config } from "../config.js";
 import { pool } from "../db/pool.js";
-import { upsertAdmin } from "../modules/auth/auth.repository.js";
+import { findUserByLogin, upsertAdmin } from "../modules/auth/auth.repository.js";
 import { deleteObject } from "../modules/files/object-storage.js";
 
 const databaseDescribe = process.env.RUN_DB_TESTS === "true" ? describe : describe.skip;
@@ -14,8 +14,10 @@ const suffix = randomUUID().slice(0, 8);
 const login = `integration-${suffix}`;
 const password = "Integration_password_2026!";
 const sampleNumber = `IT-${suffix}`;
+const sortingSampleNumber = `SORT-${suffix}`;
 const permissionsSampleNumber = `PERMISSIONS-${suffix}`;
 const permissionsGroupName = `Permissions ${suffix}`;
+const deletionGroupName = `User deletion ${suffix}`;
 
 databaseDescribe("API with PostgreSQL", () => {
   const agent = request.agent(app);
@@ -63,9 +65,11 @@ databaseDescribe("API with PostgreSQL", () => {
       await deleteObject(file.object_key).catch(() => undefined);
     }
     await pool.query("DELETE FROM measurements WHERE sample_number = $1", [sampleNumber]);
+    await pool.query("DELETE FROM measurements WHERE sample_number = $1", [sortingSampleNumber]);
     await pool.query("DELETE FROM measurements WHERE sample_number = $1", [permissionsSampleNumber]);
     await pool.query("DELETE FROM users WHERE login LIKE $1", [`permissions-${suffix}-%`]);
     await pool.query("DELETE FROM groups WHERE name = $1", [permissionsGroupName]);
+    await pool.query("DELETE FROM groups WHERE name = $1", [deletionGroupName]);
     await pool.query("DELETE FROM users WHERE login = $1", [login]);
     await pool.end();
   });
@@ -114,6 +118,32 @@ databaseDescribe("API with PostgreSQL", () => {
     expect(response.status).toBe(200);
     expect(response.body.data).toHaveLength(1);
     expect(response.body.pagination.total).toBe(1);
+  });
+
+  it("sorts the filtered measurement list before selecting a page", async () => {
+    const sampleNames = Array.from({ length: 21 }, (_, index) => String(index + 1).padStart(2, "0"));
+    await pool.query(
+      `INSERT INTO measurements (group_id, created_by, sample_name, sample_number, measurement_date)
+       SELECT $1, users.id, samples.name, $2, DATE '2026-09-01' + samples.position::int
+       FROM users CROSS JOIN unnest($3::text[]) WITH ORDINALITY AS samples(name, position)
+       WHERE users.login = $4`,
+      [groupId, sortingSampleNumber, sampleNames, login],
+    );
+
+    const query = { sampleNumber: sortingSampleNumber, pageSize: 20, sortBy: "sampleName" };
+    const [ascending, secondPage, descending] = await Promise.all([
+      agent.get("/api/measurements").query({ ...query, sortDirection: "asc" }),
+      agent.get("/api/measurements").query({ ...query, sortDirection: "asc", page: 2 }),
+      agent.get("/api/measurements").query({ ...query, sortDirection: "desc" }),
+    ]);
+
+    expect(ascending.status).toBe(200);
+    expect(ascending.body.pagination.total).toBe(21);
+    expect(ascending.body.data.map((row: { sampleName: string }) => row.sampleName)).toEqual(sampleNames.slice(0, 20));
+    expect(secondPage.status).toBe(200);
+    expect(secondPage.body.data).toMatchObject([{ sampleName: "21" }]);
+    expect(descending.status).toBe(200);
+    expect(descending.body.data[0].sampleName).toBe("21");
   });
 
   it("updates only the fields sent in PATCH", async () => {
@@ -215,9 +245,92 @@ databaseDescribe("API with PostgreSQL", () => {
       password,
       role: "ADMIN",
       status: "ACTIVE",
-      memberships: [],
+      memberships: [{ groupId: permissionsGroupId, isOwner: false }],
     });
     expect(secondAdmin.status).toBe(400);
+  });
+
+  it("releases a deleted operator's login and preserves their measurement history", async () => {
+    const group = await agent.post("/api/groups").send({ name: deletionGroupName });
+    expect(group.status).toBe(201);
+    const originalGroupId = group.body.data.id as string;
+    const operatorLogin = `permissions-${suffix}-delete-target`;
+    const operatorName = "Оператор для проверки удаления";
+    const operator = await agent.post("/api/users").send({
+      fullName: operatorName,
+      login: operatorLogin,
+      password,
+      role: "OPERATOR",
+      memberships: [{ groupId: originalGroupId }],
+    });
+    expect(operator.status).toBe(201);
+    const operatorId = operator.body.data.id as string;
+
+    const operatorAgent = request.agent(app);
+    expect((await operatorAgent.post("/api/auth/login").send({ login: operatorLogin, password })).status).toBe(200);
+    const record = await operatorAgent.post("/api/measurements").send({
+      groupId: originalGroupId,
+      sampleName: "Измерение удаляемого оператора",
+      sampleNumber: permissionsSampleNumber,
+      measurementDate: "2026-09-21",
+    });
+    expect(record.status).toBe(201);
+    const recordId = record.body.data.id as string;
+    await pool.query(
+      `INSERT INTO files (measurement_id, original_name, object_key, size, mime_type)
+       VALUES ($1, 'sample.txt', $2, 1, 'text/plain')`,
+      [recordId, `integration-fixtures/${suffix}/sample.txt`],
+    );
+
+    expect((await operatorAgent.delete(`/api/users/${operatorId}`)).status).toBe(403);
+    const admin = await agent.get("/api/auth/me");
+    const protectedDelete = await agent.delete(`/api/users/${admin.body.data.id}`);
+    expect(protectedDelete.status).toBe(403);
+    expect(protectedDelete.body.error.code).toBe("ADMIN_PROTECTED");
+
+    expect((await agent.delete(`/api/users/${operatorId}`)).status).toBe(204);
+    expect((await agent.delete(`/api/users/${operatorId}`)).status).toBe(404);
+    expect((await operatorAgent.get("/api/auth/me")).status).toBe(401);
+    expect(await findUserByLogin(operatorLogin)).toBeNull();
+    expect((await pool.query("SELECT 1 FROM sessions WHERE user_id = $1", [operatorId])).rowCount).toBe(0);
+    expect((await agent.get(`/api/users/${operatorId}`)).status).toBe(404);
+    expect((await agent.patch(`/api/users/${operatorId}`).send({ status: "ACTIVE" })).status).toBe(404);
+    expect((await agent.get("/api/users").query({ query: operatorLogin })).body.data).toEqual([]);
+
+    const remainingGroup = await agent.get(`/api/groups/${originalGroupId}`);
+    expect(remainingGroup.body.data).toMatchObject({ memberCount: 0, members: [] });
+    expect((await agent.post(`/api/groups/${originalGroupId}/members`).send({ userId: operatorId })).status).toBe(404);
+
+    const replacementInput = {
+      fullName: "Новый пользователь",
+      login: operatorLogin,
+      password: "Replacement_password_2026!",
+      role: "USER",
+      memberships: [{ groupId }],
+    };
+    const replacement = await agent.post("/api/users").send(replacementInput);
+    expect(replacement.status).toBe(201);
+    const replacementId = replacement.body.data.id as string;
+    expect(replacementId).not.toBe(operatorId);
+    expect((await agent.post("/api/users").send(replacementInput)).status).toBe(409);
+
+    const replacementAgent = request.agent(app);
+    const replacementSession = await replacementAgent.post("/api/auth/login").send({
+      login: operatorLogin,
+      password: replacementInput.password,
+    });
+    expect(replacementSession.status).toBe(200);
+    expect(replacementSession.body.data.id).toBe(replacementId);
+    expect((await operatorAgent.get("/api/auth/me")).status).toBe(401);
+
+    const movedRecord = await agent.patch(`/api/measurements/${recordId}`).send({ groupId });
+    expect(movedRecord.status).toBe(200);
+    expect(movedRecord.body.data).toMatchObject({
+      group: { id: groupId },
+      creator: { id: operatorId, fullName: operatorName },
+      operator: { id: operatorId, fullName: operatorName },
+      file: { originalName: "sample.txt" },
+    });
   });
 
   storageIt("validates and completes the file lifecycle in Object Storage", async () => {

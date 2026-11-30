@@ -47,7 +47,7 @@ const userSelect = `
 
 export async function listUsers(query: UserListQuery) {
   const values: unknown[] = [];
-  const conditions: string[] = [];
+  const conditions = ["u.deleted_at IS NULL"];
   if (query.query) {
     values.push(query.query);
     conditions.push(
@@ -62,13 +62,12 @@ export async function listUsers(query: UserListQuery) {
     values.push(query.status);
     conditions.push(`u.status = $${values.length}`);
   }
-  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
   const result = await pool.query<ManagedUserRow>(
     `SELECT ${userSelect}
      FROM users u
      LEFT JOIN user_groups ug ON ug.user_id = u.id
      LEFT JOIN groups g ON g.id = ug.group_id
-     ${where}
+     WHERE ${conditions.join(" AND ")}
      GROUP BY u.id
      ORDER BY (u.role = 'ADMIN') DESC, u.full_name, u.login`,
     values,
@@ -83,7 +82,7 @@ export async function findManagedUserById(id: string, client: PoolClient | null 
      FROM users u
      LEFT JOIN user_groups ug ON ug.user_id = u.id
      LEFT JOIN groups g ON g.id = ug.group_id
-     WHERE u.id = $1
+     WHERE u.id = $1 AND u.deleted_at IS NULL
      GROUP BY u.id`,
     [id],
   );
@@ -172,7 +171,7 @@ export async function updateUser(
   try {
     await client.query("BEGIN");
     const current = await client.query<{ role: string }>(
-      "SELECT role FROM users WHERE id = $1 FOR UPDATE",
+      "SELECT role FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
       [id],
     );
     if (current.rowCount === 0) {
@@ -221,3 +220,29 @@ export async function updateUser(
   }
 }
 
+export async function deleteUser(id: string) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query<{ role: string }>(
+      "SELECT role FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+      [id],
+    );
+    const user = rows[0];
+    if (!user || user.role === "ADMIN") {
+      await client.query("ROLLBACK");
+      return user ? "admin-protected" : "not-found";
+    }
+
+    await client.query("UPDATE users SET deleted_at = now(), status = 'BLOCKED' WHERE id = $1", [id]);
+    await client.query("DELETE FROM sessions WHERE user_id = $1", [id]);
+    await client.query("DELETE FROM user_groups WHERE user_id = $1", [id]);
+    await client.query("COMMIT");
+    return "deleted";
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}

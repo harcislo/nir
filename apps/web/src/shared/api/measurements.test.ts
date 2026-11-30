@@ -34,7 +34,7 @@ describe("measurements API client", () => {
     });
   });
 
-  it("sends only active filters", async () => {
+  it("sends the selected sort with pagination and only active filters", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ data: [], pagination: { page: 2, pageSize: 20, total: 0, totalPages: 0 } }), {
         status: 200,
@@ -57,10 +57,11 @@ describe("measurements API client", () => {
       hasFile: "false",
     };
 
-    await listMeasurements({ page: 2, pageSize: 20, filters });
+    await listMeasurements({ page: 2, pageSize: 20, filters, sort: { field: "sampleName", direction: "asc" } });
 
     const requestedUrl = String(fetchMock.mock.calls[0]?.[0]);
     expect(requestedUrl).toContain("page=2&pageSize=20");
+    expect(requestedUrl).toContain("sortBy=sampleName&sortDirection=asc");
     expect(requestedUrl).toContain("sampleName=%D1%81%D1%82%D0%B0%D0%BB%D1%8C");
     expect(requestedUrl).toContain("isReference=true");
     expect(requestedUrl).toContain("hasFile=false");

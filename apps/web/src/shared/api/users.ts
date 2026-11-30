@@ -29,3 +29,7 @@ export async function createUser(input: ManagedUserInput & { password: string })
 export async function updateUser(id: string, input: ManagedUserInput) {
   return apiFetch<{ data: ManagedUser }>(`/api/users/${id}`, { method: "PATCH", body: JSON.stringify(input) });
 }
+
+export async function deleteUser(id: string) {
+  return apiFetch<void>(`/api/users/${id}`, { method: "DELETE" });
+}

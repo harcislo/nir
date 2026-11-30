@@ -36,11 +36,17 @@ export async function listMeasurements(input: {
   page: number;
   pageSize: 20 | 50 | 100;
   filters: MeasurementFilters;
+  sort?: { field: string; direction: "asc" | "desc" } | undefined;
 }) {
   const parameters = new URLSearchParams({
     page: String(input.page),
     pageSize: String(input.pageSize),
   });
+
+  if (input.sort) {
+    parameters.set("sortBy", input.sort.field);
+    parameters.set("sortDirection", input.sort.direction);
+  }
 
   for (const [key, value] of Object.entries(input.filters)) {
     if (value !== "") parameters.set(key, value.trim());

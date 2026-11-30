@@ -46,7 +46,7 @@ export const userCreateSchema = z.object({
   password: z.string().min(8).max(200),
   role: z.enum(["OPERATOR", "USER"]),
   status: z.enum(["ACTIVE", "BLOCKED"]).default("ACTIVE"),
-  memberships: membershipsSchema.default([]),
+  memberships: membershipsSchema.min(1, "Выберите хотя бы одну группу").prefault([]),
 });
 
 export const userUpdateSchema = z

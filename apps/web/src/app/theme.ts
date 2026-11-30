@@ -1,6 +1,11 @@
 import { createTheme } from "@mui/material/styles";
 import { ruRU as coreRuRU } from "@mui/material/locale";
 import { ruRU as dataGridRuRU } from "@mui/x-data-grid/locales";
+import type { GridLocaleText } from "@mui/x-data-grid";
+import type {} from "@mui/x-data-grid/themeAugmentation";
+
+export const formatPaginationRows: GridLocaleText["paginationDisplayedRows"] = ({ from, to, count }) =>
+  count === -1 ? `${from}-${to} (записей больше ${to})` : `${from}-${to} из ${count}`;
 
 export const theme = createTheme(
   {
@@ -24,6 +29,7 @@ export const theme = createTheme(
       MuiTextField: { defaultProps: { size: "small" } },
       MuiFormControl: { defaultProps: { size: "small" } },
       MuiPaper: { styleOverrides: { root: { backgroundImage: "none" } } },
+      MuiDataGrid: { defaultProps: { localeText: { paginationDisplayedRows: formatPaginationRows } } },
     },
   },
   coreRuRU,

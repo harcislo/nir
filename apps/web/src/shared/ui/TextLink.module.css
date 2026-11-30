@@ -1,0 +1,16 @@
+.link {
+  border-radius: 6px;
+  color: #0f6073;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.link:hover {
+  color: #0a4554;
+  background-color: #eaf4f6;
+}
+
+.link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

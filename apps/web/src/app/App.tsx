@@ -4,6 +4,7 @@ import { AdminGate } from "../features/auth/AdminGate";
 import { GroupsPage } from "../pages/GroupsPage";
 import { LoginPage } from "../pages/LoginPage";
 import { MeasurementsPage } from "../pages/MeasurementsPage";
+import { RegistrationPage } from "../pages/RegistrationPage";
 import { UsersPage } from "../pages/UsersPage";
 
 export function App() {
@@ -11,6 +12,7 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/registration" element={<RegistrationPage />} />
         <Route
           path="/measurements"
           element={
