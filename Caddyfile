@@ -1,4 +1,4 @@
-{$DOMAIN} {
+{$DOMAIN}, www.{$DOMAIN}, 168-113-170-76.sslip.io {
   encode zstd gzip
   reverse_proxy api:4000
 }
