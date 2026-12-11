@@ -11,14 +11,7 @@ function compactText(value: string) {
   return trimmed === "" ? null : trimmed;
 }
 
-export function normalizeMeasurementInput(input: Omit<MeasurementInput, "organization" | "customer" | "mode1" | "mode2" | "mode3" | "measurementTime"> & {
-  organization: string | null;
-  customer: string | null;
-  mode1: string | null;
-  mode2: string | null;
-  mode3: string | null;
-  measurementTime: string | null;
-}): MeasurementInput {
+export function normalizeMeasurementInput(input: MeasurementInput): MeasurementInput {
   return {
     ...input,
     sampleName: input.sampleName.trim(),
@@ -28,6 +21,9 @@ export function normalizeMeasurementInput(input: Omit<MeasurementInput, "organiz
     mode1: compactText(input.mode1 ?? ""),
     mode2: compactText(input.mode2 ?? ""),
     mode3: compactText(input.mode3 ?? ""),
+    mode4: compactText(input.mode4 ?? ""),
+    mode5: compactText(input.mode5 ?? ""),
+    mode6: compactText(input.mode6 ?? ""),
     measurementTime: compactText(input.measurementTime ?? ""),
   };
 }

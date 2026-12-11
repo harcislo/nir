@@ -4,6 +4,7 @@ import { Button, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import type { Group, MeasurementFilters } from "../../types";
+import { measurementModes } from "./measurement-modes";
 import styles from "./MeasurementFilters.module.css";
 
 export const emptyFilters: MeasurementFilters = {
@@ -17,6 +18,9 @@ export const emptyFilters: MeasurementFilters = {
   mode1: "",
   mode2: "",
   mode3: "",
+  mode4: "",
+  mode5: "",
+  mode6: "",
   isReference: "",
   isRepair: "",
   hasFile: "",
@@ -89,9 +93,9 @@ export function MeasurementFiltersPanel({
         <TextField label="Номер образца" value={value.sampleNumber} onChange={(event) => setField("sampleNumber", event.target.value)} />
         <TextField label="Организация" value={value.organization} onChange={(event) => setField("organization", event.target.value)} />
         <TextField label="Заказчик" value={value.customer} onChange={(event) => setField("customer", event.target.value)} />
-        <TextField label="Режим 1" value={value.mode1} onChange={(event) => setField("mode1", event.target.value)} />
-        <TextField label="Режим 2" value={value.mode2} onChange={(event) => setField("mode2", event.target.value)} />
-        <TextField label="Режим 3" value={value.mode3} onChange={(event) => setField("mode3", event.target.value)} />
+        {measurementModes.map(({ field, label }) => (
+          <TextField key={field} label={label} value={value[field]} onChange={(event) => setField(field, event.target.value)} />
+        ))}
         <TextField select label="Эталон" value={value.isReference} onChange={(event) => setField("isReference", event.target.value as MeasurementFilters["isReference"])}>
           {booleanOptions.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
         </TextField>

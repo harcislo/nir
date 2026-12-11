@@ -55,6 +55,10 @@
   margin-bottom: 3px;
 }
 
+.detailValue {
+  overflow-wrap: anywhere;
+}
+
 .sectionTitle.sectionTitle {
   margin-top: 32px;
   margin-bottom: 12px;

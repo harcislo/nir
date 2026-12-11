@@ -63,6 +63,9 @@ export interface Measurement {
   mode1: string | null;
   mode2: string | null;
   mode3: string | null;
+  mode4: string | null;
+  mode5: string | null;
+  mode6: string | null;
   measurementDate: string;
   measurementTime: string | null;
   isReference: boolean;
@@ -86,6 +89,9 @@ export interface MeasurementInput {
   mode1: string | null;
   mode2: string | null;
   mode3: string | null;
+  mode4: string | null;
+  mode5: string | null;
+  mode6: string | null;
   measurementDate: string;
   measurementTime: string | null;
   isReference: boolean;
@@ -103,6 +109,9 @@ export interface MeasurementFilters {
   mode1: string;
   mode2: string;
   mode3: string;
+  mode4: string;
+  mode5: string;
+  mode6: string;
   isReference: "" | "true" | "false";
   isRepair: "" | "true" | "false";
   hasFile: "" | "true" | "false";

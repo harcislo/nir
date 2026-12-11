@@ -53,6 +53,7 @@ import {
   measurementToForm,
   type MeasurementFormValues,
 } from "./measurement-form";
+import { measurementModes } from "./measurement-modes";
 import styles from "./MeasurementDrawer.module.css";
 
 interface MeasurementDrawerProps {
@@ -75,7 +76,7 @@ function DetailItem({ label, value }: { label: string; value: ReactNode }) {
       <Typography variant="caption" color="text.secondary" className={styles.detailLabel}>
         {label}
       </Typography>
-      <Typography variant="body1">{value || "-"}</Typography>
+      <Typography variant="body1" className={styles.detailValue}>{value || "-"}</Typography>
     </div>
   );
 }
@@ -190,15 +191,19 @@ function MeasurementView({ measurement, onEdit, onDelete, notify }: {
           <DetailItem label="Оператор" value={measurement.operator?.fullName} />
           <DetailItem label="Организация" value={measurement.organization} />
           <DetailItem label="Заказчик" value={measurement.customer} />
-          <DetailItem label="Режим 1" value={measurement.mode1} />
-          <DetailItem label="Режим 2" value={measurement.mode2} />
-          <DetailItem label="Режим 3" value={measurement.mode3} />
           <DetailItem label="Дата измерения" value={dayjs(measurement.measurementDate).format("DD.MM.YYYY")} />
           <DetailItem label="Время измерения" value={measurement.measurementTime?.slice(0, 5)} />
           <DetailItem label="Эталон" value={<Chip size="small" label={measurement.isReference ? "Да" : "Нет"} color={measurement.isReference ? "primary" : "default"} />} />
           <DetailItem label="Ремонт" value={<Chip size="small" label={measurement.isRepair ? "Да" : "Нет"} color={measurement.isRepair ? "warning" : "default"} />} />
           <DetailItem label="Создано" value={dayjs(measurement.createdAt).format("DD.MM.YYYY HH:mm")} />
           <DetailItem label="Изменено" value={dayjs(measurement.updatedAt).format("DD.MM.YYYY HH:mm")} />
+        </div>
+
+        <Typography variant="h6" component="h3" className={styles.sectionTitle}>Режимы</Typography>
+        <div className={styles.detailGrid}>
+          {measurementModes.map(({ field, label }) => (
+            <DetailItem key={field} label={label} value={measurement[field]} />
+          ))}
         </div>
 
         <Typography variant="h6" className={styles.sectionTitle}>Файл</Typography>
@@ -316,9 +321,6 @@ function MeasurementForm({ mode, measurement, onDirtyChange, onCancel, onSaved, 
           <TextField label="Номер образца" required inputRef={sampleNumberRef} {...sampleNumberField} error={Boolean(form.formState.errors.sampleNumber)} helperText={form.formState.errors.sampleNumber?.message} />
           <TextField label="Организация" {...form.register("organization")} />
           <TextField label="Заказчик" {...form.register("customer")} />
-          <TextField label="Режим 1" {...form.register("mode1")} />
-          <TextField label="Режим 2" {...form.register("mode2")} />
-          <TextField label="Режим 3" {...form.register("mode3")} />
           <Controller name="measurementDate" control={form.control} render={({ field, fieldState }) => (
             <DatePicker label="Дата измерения" value={field.value ? dayjs(field.value) : null} onChange={(date) => field.onChange(date?.isValid() ? date.format("YYYY-MM-DD") : "")} slotProps={{ textField: { required: true, size: "small", className: styles.dateTimeField, error: Boolean(fieldState.error), helperText: fieldState.error?.message } }} />
           )} />
@@ -329,6 +331,24 @@ function MeasurementForm({ mode, measurement, onDirtyChange, onCancel, onSaved, 
             <Controller name="isReference" control={form.control} render={({ field }) => <FormControlLabel control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} />} label="Эталон" />} />
             <Controller name="isRepair" control={form.control} render={({ field }) => <FormControlLabel control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} />} label="Ремонт" />} />
           </div>
+        </div>
+
+        <Typography variant="h6" component="h3" className={styles.sectionTitle}>Режимы</Typography>
+        <div className={styles.formGrid}>
+          {measurementModes.map(({ field, label }) => {
+            const { ref, ...inputProps } = form.register(field);
+            const error = form.formState.errors[field];
+            return (
+              <TextField
+                key={field}
+                label={label}
+                inputRef={ref}
+                {...inputProps}
+                error={Boolean(error)}
+                helperText={error?.message}
+              />
+            );
+          })}
         </div>
 
         <Typography variant="h6" className={styles.sectionTitle}>Файл</Typography>

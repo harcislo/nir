@@ -17,6 +17,9 @@ describe("measurements API client", () => {
         mode1: null,
         mode2: " M2 ",
         mode3: "",
+        mode4: " 150820 ",
+        mode5: " AL Li3; SiL2,3 ",
+        mode6: " ",
         measurementDate: "2026-09-21",
         measurementTime: null,
         isReference: false,
@@ -30,6 +33,9 @@ describe("measurements API client", () => {
       mode1: null,
       mode2: "M2",
       mode3: null,
+      mode4: "150820",
+      mode5: "AL Li3; SiL2,3",
+      mode6: null,
       measurementTime: null,
     });
   });
@@ -52,6 +58,9 @@ describe("measurements API client", () => {
       mode1: "",
       mode2: "",
       mode3: "",
+      mode4: "",
+      mode5: " SiL2,3 ",
+      mode6: "",
       isReference: "true",
       isRepair: "",
       hasFile: "false",
@@ -65,6 +74,7 @@ describe("measurements API client", () => {
     expect(requestedUrl).toContain("sampleName=%D1%81%D1%82%D0%B0%D0%BB%D1%8C");
     expect(requestedUrl).toContain("isReference=true");
     expect(requestedUrl).toContain("hasFile=false");
+    expect(requestedUrl).toContain("mode5=SiL2%2C3");
     expect(requestedUrl).not.toContain("organization=");
   });
 });

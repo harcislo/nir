@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Measurement } from "../../types";
 import {
+  emptyMeasurementForm,
   formToMeasurementInput,
   measurementFormSchema,
   measurementToForm,
@@ -10,18 +11,11 @@ describe("measurement form", () => {
   it("converts empty optional fields to null for the API", () => {
     expect(
       formToMeasurementInput({
+        ...emptyMeasurementForm,
         groupId: "11111111-1111-4111-8111-111111111111",
-        operatorId: "",
         sampleName: "Образец",
         sampleNumber: "42",
-        organization: "",
-        customer: "",
-        mode1: "",
-        mode2: "",
-        mode3: "",
         measurementDate: "2026-09-21",
-        measurementTime: "",
-        isReference: false,
         isRepair: true,
       }),
     ).toEqual({
@@ -34,6 +28,9 @@ describe("measurement form", () => {
       mode1: null,
       mode2: null,
       mode3: null,
+      mode4: null,
+      mode5: null,
+      mode6: null,
       measurementDate: "2026-09-21",
       measurementTime: null,
       isReference: false,
@@ -51,6 +48,9 @@ describe("measurement form", () => {
       mode1: null,
       mode2: "M2",
       mode3: null,
+      mode4: null,
+      mode5: "AL Li3; SiL2,3",
+      mode6: null,
       measurementDate: "2026-09-20",
       measurementTime: "13:45:00",
       isReference: true,
@@ -68,25 +68,17 @@ describe("measurement form", () => {
       organization: "",
       customer: "Заказчик",
       mode2: "M2",
+      mode4: "",
+      mode5: "AL Li3; SiL2,3",
+      mode6: "",
       measurementTime: "13:45",
     });
   });
 
   it("rejects missing required fields and invalid time", () => {
     const result = measurementFormSchema.safeParse({
-      groupId: "",
-      operatorId: "",
-      sampleName: "",
-      sampleNumber: "",
-      organization: "",
-      customer: "",
-      mode1: "",
-      mode2: "",
-      mode3: "",
-      measurementDate: "",
+      ...emptyMeasurementForm,
       measurementTime: "25:90",
-      isReference: false,
-      isRepair: false,
     });
 
     expect(result.success).toBe(false);

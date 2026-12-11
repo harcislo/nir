@@ -26,6 +26,9 @@ const measurementFields = {
   mode1: optionalText,
   mode2: optionalText,
   mode3: optionalText,
+  mode4: optionalText,
+  mode5: optionalText,
+  mode6: optionalText,
   measurementDate: date,
   measurementTime: time,
   isReference: z.boolean(),
@@ -47,7 +50,8 @@ const queryBoolean = z.enum(["true", "false"]).transform((value) => value === "t
 
 export const measurementSortFields = [
   "measurementDate", "measurementTime", "sampleName", "sampleNumber", "group", "creator",
-  "organization", "customer", "mode1", "mode2", "mode3", "isReference", "isRepair",
+  "organization", "customer", "mode1", "mode2", "mode3", "mode4", "mode5", "mode6",
+  "isReference", "isRepair",
 ] as const;
 
 export const measurementListQuerySchema = z
@@ -65,6 +69,9 @@ export const measurementListQuerySchema = z
     mode1: z.string().trim().max(255).optional(),
     mode2: z.string().trim().max(255).optional(),
     mode3: z.string().trim().max(255).optional(),
+    mode4: z.string().trim().max(255).optional(),
+    mode5: z.string().trim().max(255).optional(),
+    mode6: z.string().trim().max(255).optional(),
     isReference: queryBoolean.optional(),
     isRepair: queryBoolean.optional(),
     hasFile: queryBoolean.optional(),

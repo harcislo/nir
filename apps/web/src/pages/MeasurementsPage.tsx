@@ -29,6 +29,7 @@ import { formatPaginationRows } from "../app/theme";
 import { useCurrentUser, authQueryKey } from "../features/auth/use-auth";
 import { emptyFilters, MeasurementFiltersPanel } from "../features/measurements/MeasurementFilters";
 import { MeasurementDrawer } from "../features/measurements/MeasurementDrawer";
+import { measurementModes } from "../features/measurements/measurement-modes";
 import { ApiError } from "../shared/api/client";
 import { listGroups } from "../shared/api/groups";
 import { deleteMeasurement, downloadMeasurementFile, listMeasurements } from "../shared/api/measurements";
@@ -104,9 +105,11 @@ export function MeasurementsPage() {
     { field: "creator", headerName: "Автор", minWidth: 170, flex: 1, valueGetter: (_value, row) => row.creator.fullName },
     { field: "organization", headerName: "Организация", minWidth: 170, flex: 1 },
     { field: "customer", headerName: "Заказчик", minWidth: 150, flex: 1 },
-    { field: "mode1", headerName: "Режим 1", width: 120 },
-    { field: "mode2", headerName: "Режим 2", width: 120 },
-    { field: "mode3", headerName: "Режим 3", width: 120 },
+    ...measurementModes.map(({ field, label }) => ({
+      field,
+      headerName: label,
+      width: field === "mode5" ? 205 : 145,
+    })),
     { field: "isReference", headerName: "Эталон", width: 95, align: "center", headerAlign: "center", renderCell: ({ value }) => <Chip size="small" label={value ? "Да" : "Нет"} color={value ? "primary" : "default"} variant={value ? "filled" : "outlined"} /> },
     { field: "isRepair", headerName: "Ремонт", width: 95, align: "center", headerAlign: "center", renderCell: ({ value }) => <Chip size="small" label={value ? "Да" : "Нет"} color={value ? "warning" : "default"} variant={value ? "filled" : "outlined"} /> },
     { field: "file", headerName: "Файл", width: 100, sortable: false, renderCell: ({ row }) => row.file ? <Chip size="small" label="Есть" color="success" variant="outlined" /> : "-" },

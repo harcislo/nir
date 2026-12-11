@@ -141,7 +141,7 @@ http://localhost:4000/api/openapi.json
 - `DELETE /api/measurements/:id`
 
 При создании измерения обязательна `groupId`. Параметры списка: `page`, `pageSize`, `dateFrom`, `dateTo`, `sampleName`,
-`sampleNumber`, `organization`, `customer`, `mode1`, `mode2`, `mode3`,
+`sampleNumber`, `organization`, `customer`, поля с `mode1` по `mode6`,
 `isReference`, `isRepair`, `hasFile`, `groupId`, `creatorId`, `operatorId`.
 
 Допустимые размеры страницы: `20`, `50`, `100`.

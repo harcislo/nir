@@ -15,6 +15,7 @@ const login = `integration-${suffix}`;
 const password = "Integration_password_2026!";
 const sampleNumber = `IT-${suffix}`;
 const sortingSampleNumber = `SORT-${suffix}`;
+const modesSampleNumber = `MODES-${suffix}`;
 const permissionsSampleNumber = `PERMISSIONS-${suffix}`;
 const permissionsGroupName = `Permissions ${suffix}`;
 const deletionGroupName = `User deletion ${suffix}`;
@@ -66,6 +67,7 @@ databaseDescribe("API with PostgreSQL", () => {
     }
     await pool.query("DELETE FROM measurements WHERE sample_number = $1", [sampleNumber]);
     await pool.query("DELETE FROM measurements WHERE sample_number = $1", [sortingSampleNumber]);
+    await pool.query("DELETE FROM measurements WHERE sample_number = $1", [modesSampleNumber]);
     await pool.query("DELETE FROM measurements WHERE sample_number = $1", [permissionsSampleNumber]);
     await pool.query("DELETE FROM users WHERE login LIKE $1", [`permissions-${suffix}-%`]);
     await pool.query("DELETE FROM groups WHERE name = $1", [permissionsGroupName]);
@@ -107,6 +109,9 @@ databaseDescribe("API with PostgreSQL", () => {
     expect(response.body.data.sampleNumber).toBe(sampleNumber);
     expect(response.body.data.measurementDate).toBe("2026-09-21");
     expect(response.body.data.file).toBeNull();
+    expect(response.body.data).toMatchObject({
+      mode1: null, mode2: null, mode3: null, mode4: null, mode5: null, mode6: null,
+    });
     measurementId = response.body.data.id;
   });
 
@@ -144,6 +149,59 @@ databaseDescribe("API with PostgreSQL", () => {
     expect(secondPage.body.data).toMatchObject([{ sampleName: "21" }]);
     expect(descending.status).toBe(200);
     expect(descending.body.data[0].sampleName).toBe("21");
+  });
+
+  it("stores, filters, sorts and clears optional text modes", async () => {
+    const newMeasurement = {
+      groupId,
+      sampleName: "Режимы измерения",
+      sampleNumber: modesSampleNumber,
+      measurementDate: "2026-09-21",
+    };
+    const modes = {
+      mode1: "1;1.5;6",
+      mode2: "1,5",
+      mode3: "1, 12",
+      mode4: "150820",
+      mode5: "AL Li3; SiL2,3",
+      mode6: "Step 2",
+    };
+    const created = await agent.post("/api/measurements").send({ ...newMeasurement, ...modes });
+    expect(created.status).toBe(201);
+    expect(created.body.data).toMatchObject(modes);
+    const id = created.body.data.id;
+
+    const other = await agent.post("/api/measurements").send({
+      ...newMeasurement,
+      measurementDate: "2026-09-20",
+      mode4: "250821",
+      mode5: "Zn",
+      mode6: "Step 9",
+    });
+    expect(other.status).toBe(201);
+
+    const filters = [["mode4", "50820"], ["mode5", "sil2,3"], ["mode6", "step 2"]] as const;
+    for (const [field, search] of filters) {
+      const filtered = await agent.get("/api/measurements").query({
+        sampleNumber: modesSampleNumber, [field]: search,
+      });
+      expect(filtered.status).toBe(200);
+      expect(filtered.body.data).toMatchObject([{ id, ...modes }]);
+
+      const sorted = await agent.get("/api/measurements").query({
+        sampleNumber: modesSampleNumber, sortBy: field, sortDirection: "desc",
+      });
+      expect(sorted.status).toBe(200);
+      expect(sorted.body.data).toMatchObject([{ id: other.body.data.id }, { id }]);
+    }
+
+    const updated = await agent.patch(`/api/measurements/${id}`).send({
+      mode4: "", mode5: "Ti L3; SiL2,3", mode6: null,
+    });
+    expect(updated.status).toBe(200);
+    const detail = await agent.get(`/api/measurements/${id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.data).toMatchObject({ ...modes, mode4: null, mode5: "Ti L3; SiL2,3", mode6: null });
   });
 
   it("updates only the fields sent in PATCH", async () => {

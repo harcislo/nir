@@ -16,6 +16,9 @@ export interface MeasurementRow extends QueryResultRow {
   mode1: string | null;
   mode2: string | null;
   mode3: string | null;
+  mode4: string | null;
+  mode5: string | null;
+  mode6: string | null;
   measurement_date: string | Date;
   measurement_time: string | null;
   is_reference: boolean;
@@ -38,7 +41,8 @@ export interface MeasurementRow extends QueryResultRow {
 
 const selectColumns = `
   m.id, m.sample_name, m.sample_number, m.organization, m.customer,
-  m.mode1, m.mode2, m.mode3, m.measurement_date, m.measurement_time,
+  m.mode1, m.mode2, m.mode3, m.mode4, m.mode5, m.mode6,
+  m.measurement_date, m.measurement_time,
   m.is_reference, m.is_repair, m.created_at, m.updated_at,
   m.group_id, g.name AS group_name,
   m.created_by, creator.full_name AS creator_name,
@@ -94,6 +98,9 @@ const measurementSortColumns: Record<MeasurementListQuery["sortBy"], string> = {
   mode1: "m.mode1",
   mode2: "m.mode2",
   mode3: "m.mode3",
+  mode4: "m.mode4",
+  mode5: "m.mode5",
+  mode6: "m.mode6",
   isReference: "m.is_reference",
   isRepair: "m.is_repair",
 };
@@ -122,6 +129,9 @@ export async function listMeasurements(query: MeasurementListQuery, user: Authen
   if (query.mode1) add("m.mode1 ILIKE '%' || ? || '%'", query.mode1);
   if (query.mode2) add("m.mode2 ILIKE '%' || ? || '%'", query.mode2);
   if (query.mode3) add("m.mode3 ILIKE '%' || ? || '%'", query.mode3);
+  if (query.mode4) add("m.mode4 ILIKE '%' || ? || '%'", query.mode4);
+  if (query.mode5) add("m.mode5 ILIKE '%' || ? || '%'", query.mode5);
+  if (query.mode6) add("m.mode6 ILIKE '%' || ? || '%'", query.mode6);
   if (query.isReference !== undefined) add("m.is_reference = ?", query.isReference);
   if (query.isRepair !== undefined) add("m.is_repair = ?", query.isRepair);
   if (query.groupId) add("m.group_id = ?", query.groupId);
@@ -204,13 +214,15 @@ export async function createMeasurement(input: MeasurementCreateInput, user: Aut
   const result = await pool.query<{ id: string }>(
     `INSERT INTO measurements (
        group_id, created_by, operator_id,
-       sample_name, sample_number, organization, customer, mode1, mode2, mode3,
+       sample_name, sample_number, organization, customer,
+       mode1, mode2, mode3, mode4, mode5, mode6,
        measurement_date, measurement_time, is_reference, is_repair
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
      RETURNING id`,
     [input.groupId, user.id, operatorId, input.sampleName, input.sampleNumber,
-      input.organization ?? null, input.customer ?? null, input.mode1 ?? null,
-      input.mode2 ?? null, input.mode3 ?? null, input.measurementDate,
+      input.organization ?? null, input.customer ?? null,
+      input.mode1 ?? null, input.mode2 ?? null, input.mode3 ?? null,
+      input.mode4 ?? null, input.mode5 ?? null, input.mode6 ?? null, input.measurementDate,
       input.measurementTime ?? null, input.isReference, input.isRepair],
   );
   return { kind: "created" as const, measurement: (await findMeasurementById(result.rows[0]!.id, user))! };
@@ -226,6 +238,9 @@ const updateColumnByField: Record<keyof MeasurementUpdateInput, string> = {
   mode1: "mode1",
   mode2: "mode2",
   mode3: "mode3",
+  mode4: "mode4",
+  mode5: "mode5",
+  mode6: "mode6",
   measurementDate: "measurement_date",
   measurementTime: "measurement_time",
   isReference: "is_reference",
